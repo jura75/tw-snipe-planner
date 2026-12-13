@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tribal Wars Multi-Planner with Points Ratio & No-Pair Window
-// @namespace    https://www.innogames.com/
-// @version      9.28
+// @namespace    https://github.com/
+// @version      9.30
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -67,7 +67,7 @@
 
     p=$('<div>').attr('id','twSnipe').css(getPanelStyles(isMobileMode)).html(
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:2px solid #e6d8c3;padding-bottom:4px;cursor:move;user-select:none;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.28 (Ratio & No-Pair) (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.30 (Ratio & No-Pair) (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<div style="display:flex;align-items:center;gap:8px;">'+
         '<label style="font-size:10px;color:#592c00;font-weight:bold;cursor:pointer;"><input type="checkbox" id="mobileModeToggle" '+(isMobileMode?'checked':'')+'> 📱 Мобил.</label>'+
         '<span onclick="$(\'#twSnipe\').hide()" style="cursor:pointer;color:#8c7355;font-size:16px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
@@ -85,7 +85,7 @@
         '</div>'+
         '</div>'+
 
-        // --- НОВЫЙ БЛОК НАСТРОЙКИ СООТНОШЕНИЯ ОЧКОВ ---
+        // --- БЛОК НАСТРОЙКИ СООТНОШЕНИЯ ОЧКОВ ---
         '<div style="background:#e9f5e9;border:1px solid #81c784;padding:6px 8px;border-radius:5px;margin-bottom:6px;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'+
         '<b style="font-size:10px;color:#1b5e20;">⚖️ Фильтр соотношения очков (Атакующий ➔ Враг):</b>'+
@@ -103,20 +103,26 @@
         '<span style="font-size:9px;color:#333;">Если пара не найдена по очкам, цель уходит в окно «Нет пары»!</span>'+
         '</div>'+
         '</div>'+
-        // ----------------------------------------------
 
-        '<div class="row-speed-attacks" style="display:flex;gap:6px;margin-bottom:6px;">'+
-        '<div style="flex:1;display:flex;justify-content:space-between;align-items:center;background:#f3eadb;padding:5px 6px;border-radius:5px;border:1px solid #e3d2bd;">'+
-        '<label for="worldSpeed" style="font-size:10px;font-weight:600;color:#592c00;">Скорость:</label>'+
-        '<input type="number" id="worldSpeed" value="1.0" min="0.1" max="10" step="0.1" style="width:40px;font-size:10px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
+        // --- ВЕРХНИЙ БЛОК: СКОРОСТЬ + ЛИМИТЫ АТАК ДЛЯ ДВОРОВ И ОФФА РЯДОМ ---
+        '<div class="row-speed-attacks" style="display:flex;gap:5px;margin-bottom:6px;flex-wrap:wrap;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;background:#f3eadb;padding:4px 6px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<label for="worldSpeed" style="font-size:9px;font-weight:700;color:#592c00;">Скорость:</label>'+
+        '<input type="number" id="worldSpeed" value="1.0" min="0.1" max="10" step="0.1" style="width:38px;font-size:9px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
         '</div>'+
-        '<div style="flex:1;display:flex;justify-content:space-between;align-items:center;background:#f3eadb;padding:5px 6px;border-radius:5px;border:1px solid #e3d2bd;">'+
-        '<label for="snipeAttacksPerTarget" style="font-size:10px;font-weight:600;color:#592c00;">Атак на цель:</label>'+
-        '<input type="number" id="snipeAttacksPerTarget" value="3" min="1" max="50" style="width:35px;font-size:10px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
+        '<div style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:4px;background:#f7ead7;padding:4px 6px;border-radius:5px;border:1px solid #d4b483;">'+
+        '<span style="font-size:9px;font-weight:700;color:#8a4500;">👑 Дворы:</span>'+
+        '<label for="yardsAttacksPerTarget" style="font-size:9px;color:#592c00;">На цель:</label>'+
+        '<input type="number" id="yardsAttacksPerTarget" value="1" min="1" max="50" style="width:32px;font-size:9px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
+        '<label for="maxYardsAttacksPerSource" style="font-size:9px;color:#592c00;">С ист.:</label>'+
+        '<input type="number" id="maxYardsAttacksPerSource" value="1" min="1" max="50" style="width:32px;font-size:9px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
         '</div>'+
-        '<div style="flex:1;display:flex;justify-content:space-between;align-items:center;background:#f3eadb;padding:5px 6px;border-radius:5px;border:1px solid #e3d2bd;">'+
-        '<label for="maxAttacksPerSource" style="font-size:10px;font-weight:600;color:#592c00;">Атак с источника:</label>'+
-        '<input type="number" id="maxAttacksPerSource" value="1" min="1" max="50" style="width:35px;font-size:10px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
+        '<div style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:4px;background:#eaf4ea;padding:4px 6px;border-radius:5px;border:1px solid #a5d6a7;">'+
+        '<span style="font-size:9px;font-weight:700;color:#2e7d32;">⚔️ Офф:</span>'+
+        '<label for="snipeAttacksPerTarget" style="font-size:9px;color:#1b5e20;">На цель:</label>'+
+        '<input type="number" id="snipeAttacksPerTarget" value="3" min="1" max="50" style="width:32px;font-size:9px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
+        '<label for="maxAttacksPerSource" style="font-size:9px;color:#1b5e20;">С ист.:</label>'+
+        '<input type="number" id="maxAttacksPerSource" value="1" min="1" max="50" style="width:32px;font-size:9px;text-align:center;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;">'+
         '</div>'+
         '</div>'+
 
@@ -305,7 +311,6 @@
         if(val > -12) { $('#timeOffsetInput').val(val - 1).trigger('change'); }
     });
 
-    // Обработка видимости полей соотношения очков
     $('#twRatioMode').change(function(){
         let val = $(this).val();
         $('#twCustomRatioBox').toggle(val === 'custom');
@@ -421,6 +426,8 @@
     if(cachedData.worldSpeed) $('#worldSpeed').val(cachedData.worldSpeed);
     if(cachedData.attacksPerTarget !== undefined) $('#snipeAttacksPerTarget').val(cachedData.attacksPerTarget);
     if(cachedData.maxAttacksPerSource !== undefined) $('#maxAttacksPerSource').val(cachedData.maxAttacksPerSource);
+    if(cachedData.yardsAttacksPerTarget !== undefined) $('#yardsAttacksPerTarget').val(cachedData.yardsAttacksPerTarget);
+    if(cachedData.maxYardsAttacksPerSource !== undefined) $('#maxYardsAttacksPerSource').val(cachedData.maxYardsAttacksPerSource);
     if(cachedData.maxTravelTimeToggle !== undefined) $('#maxTravelTimeToggle').prop('checked', cachedData.maxTravelTimeToggle);
     if(cachedData.maxTravelHours) $('#maxTravelHours').val(cachedData.maxTravelHours);
     if(cachedData.maxOffsTravelTimeToggle !== undefined) $('#maxOffsTravelTimeToggle').prop('checked', cachedData.maxOffsTravelTimeToggle);
@@ -460,6 +467,8 @@
             offsUnit: $('#offsUnit').val(), offsType: $('#offsType').val(),
             worldSpeed: $('#worldSpeed').val(), attacksPerTarget: $('#snipeAttacksPerTarget').val(),
             maxAttacksPerSource: $('#maxAttacksPerSource').val(),
+            yardsAttacksPerTarget: $('#yardsAttacksPerTarget').val(),
+            maxYardsAttacksPerSource: $('#maxYardsAttacksPerSource').val(),
             maxTravelTimeToggle: $('#maxTravelTimeToggle').is(':checked'), maxTravelHours: $('#maxTravelHours').val(),
             maxOffsTravelTimeToggle: $('#maxOffsTravelTimeToggle').is(':checked'), maxOffsTravelHours: $('#maxOffsTravelHours').val(),
             minBdYardsToggle: $('#minBdYardsToggle').is(':checked'), minBdYardsVal: $('#minBdYardsVal').val(),
@@ -487,7 +496,9 @@
     $('#clearCacheBtn').click(function(){
         localStorage.removeItem('twSnipeCache');
         $('#targetsCoord, #yardsSource, #offsSource, #targetCoordsExport, #jsonBackupArea, #unfitCoordsExport, #reserveOffsExport, #yardAllocExport, #unplannedExport').val('');
-        $('#snipeAttacksPerTarget').val('3'); $('#maxAttacksPerSource').val('1'); $('#worldSpeed').val('1.0'); $('#timeOffsetInput').val('0');
+        $('#snipeAttacksPerTarget').val('3'); $('#maxAttacksPerSource').val('1');
+        $('#yardsAttacksPerTarget').val('1'); $('#maxYardsAttacksPerSource').val('1');
+        $('#worldSpeed').val('1.0'); $('#timeOffsetInput').val('0');
         $('#unfitCount').text('0'); $('#reserveCount').text('0'); $('#unplannedCount').text('0');
         window.twSavedRoutes = []; window.lastCalculatedRoutes = [];
         updateExportAndUI();
@@ -541,7 +552,7 @@
             let idx=index+1;
             let sourceOwnerName = item.sourceOwnerName || game_data.player.name;
             html+='<div style="border-bottom:1px solid #eee;padding:2px 0;display:flex;justify-content:space-between;align-items:center;">'+
-                  '<span style="font-size:9px;"><b>'+idx+'. ['+sourceOwnerName+'] Двор ➔ Цель '+item.targetCoord+'</b> <span style="color:#b22222;">Отпр: '+item.sendTimeStr+'</span></span>'+
+                  '<span style="font-size:9px;"><b>'+idx+'. ['+sourceOwnerName+'] '+item.attackType+' ➔ Цель '+item.targetCoord+'</b> <span style="color:#b22222;">Отпр: '+item.sendTimeStr+'</span></span>'+
                   '<button class="delSavedBtn" data-id="'+item.uniqueId+'" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;cursor:pointer;font-size:8px;border-radius:2px;">&times;</button>'+
                   '</div>';
             bbTable+='[*]' + idx + '[|]' + sourceOwnerName + '[|]' + item.attackType + '[|][unit]' + item.unitKey + '[/unit][|][coord]' + item.coord + '[/coord][|][coord]' + item.targetCoord + '[/coord][|][b]' + item.sendTimeStr + '[/b][|]' + item.arrTimeStr + '[|][url=' + item.placeUrl + ']Rally point[/url][/*]\n';
@@ -645,7 +656,6 @@
         return Math.round(morale);
     }
 
-    // Проверка соотношения очков (Атакующий ➔ Враг)
     function isValidRatio(attackerPoints, defenderPoints) {
         if (!$('#ratioFilterToggle').is(':checked')) return true;
         let mode = $('#twRatioMode').val();
@@ -739,12 +749,14 @@
         return utcMillis;
     }
 
-    // ЭТАП 1: РАСПРЕДЕЛЕНИЕ ДВОРОВ (С УЧЕТОМ СООТНОШЕНИЯ ОЧКОВ И «НЕТ ПАРЫ»)
+    // ЭТАП 1: РАСПРЕДЕЛЕНИЕ ДВОРОВ
     $('#calcYardsBtn').click(function(){
         let st=$('#snipeSt'),
             targetsCoordText=$('#targetsCoord').val(),
             yardsSourceText=$('#yardsSource').val(),
             worldSpeed = parseFloat($('#worldSpeed').val()) || 1.0,
+            yardsAttacksPerTarget = parseInt($('#yardsAttacksPerTarget').val(), 10) || 1,
+            maxYardsAttacksPerSource = parseInt($('#maxYardsAttacksPerSource').val(), 10) || 1,
             yTimeStr=$('#yardsTime').val().trim(), yDateStr=$('#yardsDate').val().trim(),
             yardsUnitKey=$('#yardsUnit').val(), yardsAttackType=$('#yardsType').val(),
             maxTravelTimeEnabled = $('#maxTravelTimeToggle').is(':checked'),
@@ -854,7 +866,12 @@
                 $('#unfitCoordsExport').val(unfitCoordsList.join('\n'));
                 $('#unfitCount').text(unfitCoordsList.length);
 
-                let yardPool = activeYards.map(y => ({ source: y, nick: (y.ownerName || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' '), used: 0, maxAllowed: 1 }));
+                let yardPool = activeYards.map(y => ({
+                    source: y,
+                    nick: (y.ownerName || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' '),
+                    used: 0,
+                    maxAllowed: maxYardsAttacksPerSource
+                }));
 
                 let finalRoutes = [];
                 let yardAllocSummary = [];
@@ -878,24 +895,12 @@
                     }
 
                     let tOwner = (target.ownerName || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' ');
-                    let bestYardIdx = -1, minYardDst = Infinity;
-                    
-                    // Проверяем соответствие очков источника и цели
-                    yardPool.forEach((y, idx) => {
-                        if (y.used < y.maxAllowed && y.nick === tOwner) {
-                            if (isValidRatio(y.source.ownerPoints, target.defenderPoints)) {
-                                let dist = Math.sqrt(Math.pow(y.source.x - target.x, 2) + Math.pow(y.source.y - target.y, 2));
-                                let travelMin = dist * ySpeedMin;
-                                if ((!maxTravelTimeEnabled || travelMin <= maxTravelMin) && dist < minYardDst) {
-                                    minYardDst = dist; bestYardIdx = idx;
-                                }
-                            }
-                        }
-                    });
 
-                    if (bestYardIdx === -1) {
+                    for (let a = 0; a < yardsAttacksPerTarget; a++) {
+                        let bestYardIdx = -1, minYardDst = Infinity;
+
                         yardPool.forEach((y, idx) => {
-                            if (y.used < y.maxAllowed) {
+                            if (y.used < y.maxAllowed && y.nick === tOwner) {
                                 if (isValidRatio(y.source.ownerPoints, target.defenderPoints)) {
                                     let dist = Math.sqrt(Math.pow(y.source.x - target.x, 2) + Math.pow(y.source.y - target.y, 2));
                                     let travelMin = dist * ySpeedMin;
@@ -905,19 +910,35 @@
                                 }
                             }
                         });
-                    }
 
-                    if (bestYardIdx !== -1) {
-                        yardPool[bestYardIdx].used++;
-                        let ySource = yardPool[bestYardIdx].source;
+                        if (bestYardIdx === -1) {
+                            yardPool.forEach((y, idx) => {
+                                if (y.used < y.maxAllowed) {
+                                    if (isValidRatio(y.source.ownerPoints, target.defenderPoints)) {
+                                        let dist = Math.sqrt(Math.pow(y.source.x - target.x, 2) + Math.pow(y.source.y - target.y, 2));
+                                        let travelMin = dist * ySpeedMin;
+                                        if ((!maxTravelTimeEnabled || travelMin <= maxTravelMin) && dist < minYardDst) {
+                                            minYardDst = dist; bestYardIdx = idx;
+                                        }
+                                    }
+                                }
+                            });
+                        }
 
-                        plannedTargetCoords.add(target.coord);
-                        yardAllocSummary.push(`[${ySource.ownerName}] Двор ➔ Цель ${target.coord}`);
+                        if (bestYardIdx !== -1) {
+                            yardPool[bestYardIdx].used++;
+                            let ySource = yardPool[bestYardIdx].source;
 
-                        let dist = Math.sqrt(Math.pow(ySource.x - target.x, 2) + Math.pow(ySource.y - target.y, 2));
-                        let sendDate = new Date(yardsTargetDate - (dist * ySpeedMin * 60 * 1000));
-                        if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) {
-                            finalRoutes.push({ source: ySource, targetCoord: target.coord, targetName: target.name, sendDate: sendDate, arrTime: yardsTargetDate, type: yardsAttackType, unit: yardsUnitKey });
+                            plannedTargetCoords.add(target.coord);
+                            yardAllocSummary.push(`[${ySource.ownerName}] Двор ➔ Цель ${target.coord}`);
+
+                            let dist = Math.sqrt(Math.pow(ySource.x - target.x, 2) + Math.pow(ySource.y - target.y, 2));
+                            let sendDate = new Date(yardsTargetDate - (dist * ySpeedMin * 60 * 1000));
+                            if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) {
+                                finalRoutes.push({ source: ySource, targetCoord: target.coord, targetName: target.name, sendDate: sendDate, arrTime: yardsTargetDate, type: yardsAttackType, unit: yardsUnitKey });
+                            }
+                        } else {
+                            break;
                         }
                     }
                 });
@@ -947,7 +968,7 @@
                     let placeUrl = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1) + 'game.php?' + sitterParam + (villageId ? 'village=' + villageId + '&' : '') + 'screen=place&x=' + tParts[0] + '&y=' + tParts[1];
 
                     window.lastCalculatedRoutes.push({
-                        uniqueId:'r_'+v.coord.replace('|','_')+'_'+tCoord.replace('|','_')+'_'+item.arrTime+'_'+Math.floor(Math.random()*1000),
+                        uniqueId:'r_'+v.coord.replace('|','_')+'_'+tCoord.replace('|','_')+'_'+item.arrTime+'_'+Math.floor(Math.random()*10000),
                         name:v.name, coord:v.coord, targetCoord:tCoord, targetName:item.targetName||'', sourceOwnerName:v.ownerName || game_data.player.name,
                         attackType:item.type, unitKey:item.unit, sendTimestamp:sd.getTime(), sendTimeStr:sendTimeStr, arrTimeStr:arrTimeStr, placeUrl:placeUrl
                     });
@@ -1011,7 +1032,7 @@
         });
     });
 
-    // ЭТАП 2: РАСПРЕДЕЛЕНИЕ ОФФОВ (С УЧЕТОМ СООТНОШЕНИЯ ОЧКОВ И «НЕТ ПАРЫ»)
+    // ЭТАП 2: РАСПРЕДЕЛЕНИЕ ОФФОВ
     $('#calcOffsBtn').click(function(){
         let st=$('#snipeSt'),
             withYards = $('#calcWithYardsToggle').is(':checked'),
@@ -1035,7 +1056,7 @@
             let allocText = $('#yardAllocExport').val();
             targetRows = parseYardAllocFromText(allocText);
             if(targetRows.length === 0){
-                st.html('<span style="color:red;">В окне "Распределение дворов" нет данных! Выполните Этап 1 или поставьте галочку "С дворами" отдельно.</span>');
+                st.html('<span style="color:red;">В окне "Распределение дворов" нет данных! Выполните Этап 1 или снимите галочку "С дворами".</span>');
                 return;
             }
         } else {
@@ -1160,7 +1181,6 @@
                     let targetX = row.x;
                     let targetY = row.y;
                     let rowOwnerClean = (row.nick || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' ');
-                    let hasAssignedAny = false;
 
                     for (let a = 0; a < attacksPerTarget; a++) {
                         let bestOffIdx = -1, minOffDst = Infinity;
@@ -1180,7 +1200,6 @@
                         if (bestOffIdx !== -1) {
                             offPool[bestOffIdx].used++;
                             let oSource = offPool[bestOffIdx].source;
-                            hasAssignedAny = true;
                             plannedTargetCoords.add(row.targetCoord);
                             let dist = Math.sqrt(Math.pow(oSource.x - targetX, 2) + Math.pow(oSource.y - targetY, 2));
                             let sendDate = new Date(offsTargetDate - (dist * oSpeedMin * 60 * 1000));
@@ -1228,7 +1247,6 @@
                     }
                 });
 
-                // Все цели, которые не нашли пару по очкам или дистанции, выводим в «Нет пары»
                 let unmatchedTargets = targetRows.filter(r => !plannedTargetCoords.has(r.targetCoord)).map(r => r.targetCoord);
                 let uniqueUnmatched = Array.from(new Set(unmatchedTargets));
                 $('#unplannedExport').val(uniqueUnmatched.join('\n'));
@@ -1258,7 +1276,7 @@
                     let placeUrl = window.location.origin + window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1) + 'game.php?' + sitterParam + (villageId ? 'village=' + villageId + '&' : '') + 'screen=place&x=' + tParts[0] + '&y=' + tParts[1];
 
                     window.lastCalculatedRoutes.push({
-                        uniqueId:'r_'+v.coord.replace('|','_')+'_'+item.targetCoord.replace('|','_')+'_'+item.arrTime+'_'+Math.floor(Math.random()*1000),
+                        uniqueId:'r_'+v.coord.replace('|','_')+'_'+item.targetCoord.replace('|','_')+'_'+item.arrTime+'_'+Math.floor(Math.random()*10000),
                         name:v.name, coord:v.coord, targetCoord:item.targetCoord, targetName:item.targetName||'', sourceOwnerName:v.ownerName || game_data.player.name,
                         attackType:item.type, unitKey:item.unit, sendTimestamp:sd.getTime(), sendTimeStr:sendTimeStr, arrTimeStr:arrTimeStr, placeUrl:placeUrl
                     });
@@ -1330,7 +1348,7 @@
             if(addedCount<=150){
                 let safeRouteData=JSON.stringify(routeObj).replace(/"/g,'&quot;');
                 html+='<div style="border-bottom:1px solid #e3d2bd;padding:3px 0;display:flex;justify-content:space-between;align-items:center;">'+
-                      '<span style="font-size:9px;"><b>['+routeObj.sourceOwnerName+'] Двор ➔ Цель '+routeObj.targetCoord+'</b><br><span style="color:#b22222;">Отпр: '+routeObj.sendTimeStr+' | Прих: '+routeObj.arrTimeStr+'</span></span>'+
+                      '<span style="font-size:9px;"><b>['+routeObj.sourceOwnerName+'] '+routeObj.attackType+' ➔ Цель '+routeObj.targetCoord+'</b><br><span style="color:#b22222;">Отпр: '+routeObj.sendTimeStr+' | Прих: '+routeObj.arrTimeStr+'</span></span>'+
                       '<div style="display:flex;gap:3px;flex-shrink:0;">'+
                       '<button class="saveOneRoute" data-route="'+safeRouteData+'" style="background:#2e7d32;color:#fff;border:none;padding:2px 4px;cursor:pointer;font-size:8px;font-weight:bold;border-radius:2px;">Сохр.</button>'+
                       '<a href="'+routeObj.placeUrl+'" target="_blank" style="background:#8a4500;color:#fff;text-decoration:none;padding:2px 4px;border-radius:2px;font-size:8px;font-weight:bold;display:inline-block;">Перейти</a>'+
@@ -1344,7 +1362,7 @@
 
     $(document).on('click','.saveOneRoute',function(){
         let rawData=$(this).attr('data-route').replace(/&quot;/g,'"'),routeObj=JSON.parse(rawData);
-        let exists=window.twSavedRoutes.source?false:window.twSavedRoutes.some(item=>item.coord===routeObj.coord&&item.sendTimestamp===routeObj.sendTimestamp&&item.targetCoord===routeObj.targetCoord);
+        let exists=window.twSavedRoutes.some(item=>item.coord===routeObj.coord&&item.sendTimestamp===routeObj.sendTimestamp&&item.targetCoord===routeObj.targetCoord);
         if(!exists){ window.twSavedRoutes.push(routeObj); updateExportAndUI(); $(this).css({'background':'#555'}).text('✓').prop('disabled',true); }
     });
 
