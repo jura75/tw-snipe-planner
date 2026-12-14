@@ -166,7 +166,7 @@
         '<div style="display:flex;gap:6px;margin-bottom:6px;">'+
         '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;display:flex;gap:4px;">'+
         '<div style="flex:1;"><b style="font-size:9px;color:#592c00;">Юнит двора:</b><select id="yardsUnit" style="width:100%;font-size:9px;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;margin-top:1px;"></select></div>'+
-        '<div style="flex:1;"><b style="font-size:9px;color:#592c00;">Тип двора:</b><select id="yardsType" style="width:100%;font-size:9px;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;margin-top:1px;"><option value="2 двора">2 двора</option><option value="4 двора">4 двора</option><option value="Снайп">Снайп</option></select></div>'+
+        '<div style="flex:1;"><b style="font-size:9px;color:#592c00;">Тип двора:</b><select id="yardsType" style="width:100%;font-size:9px;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;margin-top:1px;"><option value="1 двор">1 двор</option><option value="2 двора">2 двора</option><option value="3 двора">3 двора</option><option value="4 двора">4 двора</option><option value="5 дворов">5 дворов</option><option value="Снайп">Снайп</option></select></div>'+
         '</div>'+
         '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;display:flex;gap:4px;">'+
         '<div style="flex:1;"><b style="font-size:9px;color:#592c00;">Юнит оффа:</b><select id="offsUnit" style="width:100%;font-size:9px;padding:2px;border:1px solid #c7b299;border-radius:3px;background:#fff;margin-top:1px;"></select></div>'+
