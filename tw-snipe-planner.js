@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tribal Wars Multi-Planner with Points Ratio & No-Pair Window
 // @namespace    https://github.com/
-// @version      9.30
+// @version      9.35
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -67,7 +67,7 @@
 
     p=$('<div>').attr('id','twSnipe').css(getPanelStyles(isMobileMode)).html(
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:2px solid #e6d8c3;padding-bottom:4px;cursor:move;user-select:none;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.30 (Ratio & No-Pair) (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.35 (Ratio & No-Pair) (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<div style="display:flex;align-items:center;gap:8px;">'+
         '<label style="font-size:10px;color:#592c00;font-weight:bold;cursor:pointer;"><input type="checkbox" id="mobileModeToggle" '+(isMobileMode?'checked':'')+'> 📱 Мобил.</label>'+
         '<span onclick="$(\'#twSnipe\').hide()" style="cursor:pointer;color:#8c7355;font-size:16px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
@@ -277,14 +277,10 @@
         '</div>'+
         '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
-        '<b style="font-size:9px;color:#592c00;">JSON / Цели:</b>'+
-        '<div>'+
-        '<button id="exportJsonBtn" style="background:#8a4500;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;margin-right:2px;">Экспорт</button>'+
-        '<button id="copyTargetCoordsBtn" style="background:#2e7d32;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Цели</button>'+
+        '<b style="font-size:9px;color:#8a4500;">🏰 Неиспользованные дворы (<span id="unplannedYardsCount">0</span>):</b>'+
+        '<button id="copyUnplannedYardsBtn" style="background:#8a4500;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
-        '</div>'+
-        '<textarea id="jsonBackupArea" style="width:100%;height:32px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="JSON..."></textarea>'+
-        '<textarea id="targetCoordsExport" style="display:none;"></textarea>'+
+        '<textarea id="unplannedYardsExport" style="width:100%;height:32px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Координата — причина..."></textarea>'+
         '</div>'+
         '</div>'
     );
@@ -415,6 +411,12 @@
     if(cachedData.yardsSource) $('#yardsSource').val(cachedData.yardsSource);
     if(cachedData.offsSource) $('#offsSource').val(cachedData.offsSource);
     if(cachedData.yardAllocExport) $('#yardAllocExport').val(cachedData.yardAllocExport);
+    if(cachedData.unplannedExport) $('#unplannedExport').val(cachedData.unplannedExport);
+    if(cachedData.unplannedYardsExport) {
+        $('#unplannedYardsExport').val(cachedData.unplannedYardsExport);
+        let uyLines = cachedData.unplannedYardsExport.split('\n').map(s => s.trim()).filter(Boolean);
+        $('#unplannedYardsCount').text(uyLines.length);
+    }
     if(cachedData.yardsTime) $('#yardsTime').val(cachedData.yardsTime);
     if(cachedData.yardsDate) $('#yardsDate').val(cachedData.yardsDate);
     if(cachedData.offsTime) $('#offsTime').val(cachedData.offsTime);
@@ -461,6 +463,8 @@
         let state = {
             targetsCoord: $('#targetsCoord').val(), yardsSource: $('#yardsSource').val(),
             offsSource: $('#offsSource').val(), yardAllocExport: $('#yardAllocExport').val(),
+            unplannedExport: $('#unplannedExport').val(),
+            unplannedYardsExport: $('#unplannedYardsExport').val(),
             yardsTime: $('#yardsTime').val(), yardsDate: $('#yardsDate').val(),
             offsTime: $('#offsTime').val(), offsDate: $('#offsDate').val(),
             yardsUnit: $('#yardsUnit').val(), yardsType: $('#yardsType').val(),
@@ -495,11 +499,11 @@
 
     $('#clearCacheBtn').click(function(){
         localStorage.removeItem('twSnipeCache');
-        $('#targetsCoord, #yardsSource, #offsSource, #targetCoordsExport, #jsonBackupArea, #unfitCoordsExport, #reserveOffsExport, #yardAllocExport, #unplannedExport').val('');
+        $('#targetsCoord, #yardsSource, #offsSource, #unfitCoordsExport, #reserveOffsExport, #yardAllocExport, #unplannedExport, #unplannedYardsExport').val('');
         $('#snipeAttacksPerTarget').val('3'); $('#maxAttacksPerSource').val('1');
         $('#yardsAttacksPerTarget').val('1'); $('#maxYardsAttacksPerSource').val('1');
         $('#worldSpeed').val('1.0'); $('#timeOffsetInput').val('0');
-        $('#unfitCount').text('0'); $('#reserveCount').text('0'); $('#unplannedCount').text('0');
+        $('#unfitCount, #reserveCount, #unplannedCount, #unplannedYardsCount').text('0');
         window.twSavedRoutes = []; window.lastCalculatedRoutes = [];
         updateExportAndUI();
         $('#snipeSt').html('Кеш очищен.');
@@ -511,10 +515,10 @@
         $('#snipeSt').html('Выберите этап расчета.');
     });
 
-    $('#exportJsonBtn').click(function(){
-        $('#jsonBackupArea').val(JSON.stringify(window.twSavedRoutes));
-        let ta = document.getElementById('jsonBackupArea');
-        ta.select(); try { document.execCommand('copy'); } catch(e){}
+    $('#copyUnplannedYardsBtn').click(function(){
+        let textarea = document.getElementById('unplannedYardsExport');
+        if(!textarea.value.trim()){ alert('Нет неиспользованных источников дворов'); return; }
+        textarea.select(); try { document.execCommand('copy'); alert('Скопировано!'); } catch(err) {}
     });
 
     $('#copyYardAllocBtn').click(function(){
@@ -543,7 +547,7 @@
         countSpan.text(window.twSavedRoutes.length);
         saveStateToCache();
         if(window.twSavedRoutes.length===0){
-            container.html('Пока пусто.'); $('#snipeExport').val(''); $('#targetCoordsExport').val('');
+            container.html('Пока пусто.'); $('#snipeExport').val('');
             return;
         }
         window.twSavedRoutes.sort((a,b)=>a.sendTimestamp-b.sendTimestamp);
@@ -560,15 +564,7 @@
         bbTable+='[/table]';
         container.html(html);
         $('#snipeExport').val(bbTable);
-        let uniqueTargets = Array.from(new Set(window.twSavedRoutes.map(item => item.targetCoord)));
-        $('#targetCoordsExport').val(uniqueTargets.join('\n'));
     }
-
-    $('#copyTargetCoordsBtn').click(function(){
-        let textarea = document.getElementById('targetCoordsExport');
-        if(!textarea.value.trim()){ alert('Нет целей'); return; }
-        textarea.select(); try { document.execCommand('copy'); alert('Скопировано!'); } catch(err) {}
-    });
 
     $('#copyUnfitCoordsBtn').click(function(){
         let textarea = document.getElementById('unfitCoordsExport');
@@ -827,6 +823,13 @@
                     window.twSavedRoutes.forEach(r => alreadySavedSourceCoords.add(r.coord));
                 }
 
+                let unusedYardReasons = new Map();
+                let recordUnusedReason = (coord, reason) => {
+                    if (!unusedYardReasons.has(coord)) {
+                        unusedYardReasons.set(coord, reason);
+                    }
+                };
+
                 let validYardsSources = baseYardsList.map(item => {
                     let vData = villagesMap[item.coord];
                     let vName = vData ? vData.villageName : (item.name || 'Деревня');
@@ -838,10 +841,21 @@
                     let vPoints = playerPointsMap[vOwnerId] || 10000;
                     return { id: vId, name: vName, ownerName: vOwner, ownerPoints: vPoints, x: item.x, y: item.y, coord: item.coord, units: uData };
                 }).filter(v => {
-                    if (skipSavedSources && alreadySavedSourceCoords.has(v.coord)) return false;
+                    if (skipSavedSources && alreadySavedSourceCoords.has(v.coord)) {
+                        recordUnusedReason(v.coord, 'уже в сохранённых');
+                        return false;
+                    }
                     if(!isCoordMode) {
-                        if((v.units[yardsUnitKey] || 0) < (yTemplate[yardsUnitKey] || 1)) return false;
-                        for(let u in yTemplate) { if((v.units[u] || 0) < yTemplate[u]) return false; }
+                        if((v.units[yardsUnitKey] || 0) < (yTemplate[yardsUnitKey] || 1)) {
+                            recordUnusedReason(v.coord, 'не подходит по шаблону/юнитам');
+                            return false;
+                        }
+                        for(let u in yTemplate) {
+                            if((v.units[u] || 0) < yTemplate[u]) {
+                                recordUnusedReason(v.coord, 'не подходит по шаблону/юнитам');
+                                return false;
+                            }
+                        }
                     }
                     return true;
                 });
@@ -859,7 +873,12 @@
                             if (travelMin <= maxTravelMin) { fits = true; }
                         });
                     }
-                    if (fits) { activeYards.push(v); } else { unfitSources.push(v); }
+                    if (fits) {
+                        activeYards.push(v);
+                    } else {
+                        unfitSources.push(v);
+                        recordUnusedReason(v.coord, 'превышен лимит времени пути');
+                    }
                 });
 
                 let unfitCoordsList = Array.from(new Set(unfitSources.map(s => s.coord)));
@@ -947,6 +966,16 @@
                 $('#unplannedExport').val(unplannedTargets.join('\n'));
                 $('#unplannedCount').text(unplannedTargets.length);
                 $('#yardAllocExport').val(yardAllocSummary.join('\n'));
+
+                yardPool.forEach(y => {
+                    if (y.used === 0) {
+                        recordUnusedReason(y.source.coord, 'не хватило целей/лимита/соотношения');
+                    }
+                });
+
+                let unusedYardLines = Array.from(unusedYardReasons.entries()).map(([coord, reason]) => `${coord} — ${reason}`);
+                $('#unplannedYardsExport').val(unusedYardLines.join('\n'));
+                $('#unplannedYardsCount').text(unusedYardLines.length);
 
                 finalRoutes.sort((a,b)=>a.sendDate-b.sendDate);
                 window.lastCalculatedRoutes = [];
