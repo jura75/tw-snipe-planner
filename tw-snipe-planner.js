@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tribal Wars Multi-Planner with Points Ratio & No-Pair Window
 // @namespace    https://github.com/
-// @version      9.35
+// @version      9.36
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -67,7 +67,7 @@
 
     p=$('<div>').attr('id','twSnipe').css(getPanelStyles(isMobileMode)).html(
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:2px solid #e6d8c3;padding-bottom:4px;cursor:move;user-select:none;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.35 (Ratio & No-Pair) (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.36 (Ratio & No-Pair) (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<div style="display:flex;align-items:center;gap:8px;">'+
         '<label style="font-size:10px;color:#592c00;font-weight:bold;cursor:pointer;"><input type="checkbox" id="mobileModeToggle" '+(isMobileMode?'checked':'')+'> 📱 Мобил.</label>'+
         '<span onclick="$(\'#twSnipe\').hide()" style="cursor:pointer;color:#8c7355;font-size:16px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
@@ -1205,74 +1205,52 @@
                     return (nStartSec < nEndSec) ? (sendSec >= nStartSec && sendSec <= nEndSec) : (sendSec >= nStartSec || sendSec <= nEndSec);
                 };
 
-                // Сначала распределяем СВОИ оффы
-                targetRows.forEach(row => {
+                let tryAssignOff = (row, onlyOwnNick) => {
                     let targetX = row.x;
                     let targetY = row.y;
                     let rowOwnerClean = (row.nick || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' ');
+                    let bestOffIdx = -1, minOffDst = Infinity;
 
-                    for (let a = 0; a < attacksPerTarget; a++) {
-                        let bestOffIdx = -1, minOffDst = Infinity;
+                    offPool.forEach((o, idx) => {
+                        if (o.used >= o.maxAllowed) return;
+                        if (onlyOwnNick && o.nick !== rowOwnerClean) return;
+                        if (!isValidRatio(o.source.ownerPoints, row.defenderPoints)) return;
 
-                        offPool.forEach((o, idx) => {
-                            if (o.used < o.maxAllowed && o.nick === rowOwnerClean) {
-                                if (isValidRatio(o.source.ownerPoints, row.defenderPoints)) {
-                                    let dist = Math.sqrt(Math.pow(o.source.x - targetX, 2) + Math.pow(o.source.y - targetY, 2));
-                                    let travelMin = dist * oSpeedMin;
-                                    if ((!maxOffsTravelTimeEnabled || travelMin <= maxOffsTravelMin) && dist < minOffDst) {
-                                        minOffDst = dist; bestOffIdx = idx;
-                                    }
-                                }
-                            }
-                        });
-
-                        if (bestOffIdx !== -1) {
-                            offPool[bestOffIdx].used++;
-                            let oSource = offPool[bestOffIdx].source;
-                            plannedTargetCoords.add(row.targetCoord);
-                            let dist = Math.sqrt(Math.pow(oSource.x - targetX, 2) + Math.pow(oSource.y - targetY, 2));
-                            let sendDate = new Date(offsTargetDate - (dist * oSpeedMin * 60 * 1000));
-                            if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) {
-                                finalRoutes.push({ source: oSource, targetCoord: row.targetCoord, targetName: '', sendDate: sendDate, arrTime: offsTargetDate, type: offsType, unit: offsUnitKey });
-                            }
+                        let dist = Math.sqrt(Math.pow(o.source.x - targetX, 2) + Math.pow(o.source.y - targetY, 2));
+                        let travelMin = dist * oSpeedMin;
+                        if ((!maxOffsTravelTimeEnabled || travelMin <= maxOffsTravelMin) && dist < minOffDst) {
+                            minOffDst = dist;
+                            bestOffIdx = idx;
                         }
+                    });
+
+                    if (bestOffIdx === -1) return false;
+
+                    offPool[bestOffIdx].used++;
+                    let oSource = offPool[bestOffIdx].source;
+                    plannedTargetCoords.add(row.targetCoord);
+
+                    let dist = Math.sqrt(Math.pow(oSource.x - targetX, 2) + Math.pow(oSource.y - targetY, 2));
+                    let sendDate = new Date(offsTargetDate - (dist * oSpeedMin * 60 * 1000));
+                    if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) {
+                        finalRoutes.push({ source: oSource, targetCoord: row.targetCoord, targetName: '', sendDate: sendDate, arrTime: offsTargetDate, type: offsType, unit: offsUnitKey });
+                    }
+                    return true;
+                };
+
+                // Шаг 2A: сначала каждый игрок пристраивает свой офф к своим целям дворов
+                targetRows.forEach(row => {
+                    for (let a = 0; a < attacksPerTarget; a++) {
+                        tryAssignOff(row, true);
                     }
                 });
 
-                // Доберем из резерва при нехватке
+                // Шаг 2B: если своих оффов не хватило, добираем оффы из резерва на все цели дворов до лимита
                 targetRows.forEach(row => {
-                    let targetX = row.x;
-                    let targetY = row.y;
                     let currentAttacksForTarget = finalRoutes.filter(r => r.targetCoord === row.targetCoord).length;
-
                     while (currentAttacksForTarget < attacksPerTarget) {
-                        let bestOffIdx = -1, minOffDst = Infinity;
-
-                        offPool.forEach((o, idx) => {
-                            if (o.used < o.maxAllowed) {
-                                if (isValidRatio(o.source.ownerPoints, row.defenderPoints)) {
-                                    let dist = Math.sqrt(Math.pow(o.source.x - targetX, 2) + Math.pow(o.source.y - targetY, 2));
-                                    let travelMin = dist * oSpeedMin;
-                                    if ((!maxOffsTravelTimeEnabled || travelMin <= maxOffsTravelMin) && dist < minOffDst) {
-                                        minOffDst = dist; bestOffIdx = idx;
-                                    }
-                                }
-                            }
-                        });
-
-                        if (bestOffIdx !== -1) {
-                            offPool[bestOffIdx].used++;
-                            let oSource = offPool[bestOffIdx].source;
-                            plannedTargetCoords.add(row.targetCoord);
-                            let dist = Math.sqrt(Math.pow(oSource.x - targetX, 2) + Math.pow(oSource.y - targetY, 2));
-                            let sendDate = new Date(offsTargetDate - (dist * oSpeedMin * 60 * 1000));
-                            if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) {
-                                finalRoutes.push({ source: oSource, targetCoord: row.targetCoord, targetName: '', sendDate: sendDate, arrTime: offsTargetDate, type: offsType, unit: offsUnitKey });
-                            }
-                            currentAttacksForTarget++;
-                        } else {
-                            break; 
-                        }
+                        if (!tryAssignOff(row, false)) break;
+                        currentAttacksForTarget++;
                     }
                 });
 
