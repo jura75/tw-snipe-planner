@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Tribal Wars Multi-Planner (v9.44 - Scrollbars & Multi-Side Resize)
+// @name         Tribal Wars Multi-Planner (v9.45 - Help Modal & Scrollbars)
 // @namespace    https://github.com/
-// @version      9.44
-// @description  Multi-planner with visible side/box scrollbars, left/right/bottom resize handles, copy/clear on sources
+// @version      9.45
+// @description  Multi-planner with header Описание button opening a separate help modal, scrollbars & multi-side resize
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -23,20 +23,26 @@
         return;
     }
     let p=$('#twSnipe');
-    if(p.length){p.toggle();return;}
+    if(p.length){
+        p.toggle();
+        if(!p.is(':visible')) $('#twSnipeHelpModal').hide();
+        return;
+    }
 
     if(!document.getElementById('twSnipeScrollStyles')){
         $('<style id="twSnipeScrollStyles">').text(
-            '#twSnipeBody{scrollbar-width:thin;scrollbar-color:#8a4500 #f3eadb;}'+
-            '#twSnipeBody::-webkit-scrollbar,#twSnipe textarea::-webkit-scrollbar,#twSnipe #coordCheckPreview::-webkit-scrollbar,#twSnipe #snipeSt::-webkit-scrollbar,#twSnipe #savedListContainer::-webkit-scrollbar{width:10px;height:10px;}'+
-            '#twSnipeBody::-webkit-scrollbar-track,#twSnipe textarea::-webkit-scrollbar-track,#twSnipe #coordCheckPreview::-webkit-scrollbar-track,#twSnipe #snipeSt::-webkit-scrollbar-track,#twSnipe #savedListContainer::-webkit-scrollbar-track{background:#f3eadb;border-radius:4px;}'+
-            '#twSnipeBody::-webkit-scrollbar-thumb,#twSnipe textarea::-webkit-scrollbar-thumb,#twSnipe #coordCheckPreview::-webkit-scrollbar-thumb,#twSnipe #snipeSt::-webkit-scrollbar-thumb,#twSnipe #savedListContainer::-webkit-scrollbar-thumb{background:#a67c52;border-radius:4px;border:2px solid #f3eadb;}'+
+            '#twSnipeBody,#twHelpBody{scrollbar-width:thin;scrollbar-color:#8a4500 #f3eadb;}'+
+            '#twSnipeBody::-webkit-scrollbar,#twHelpBody::-webkit-scrollbar,#twSnipe textarea::-webkit-scrollbar,#twSnipe #coordCheckPreview::-webkit-scrollbar,#twSnipe #snipeSt::-webkit-scrollbar,#twSnipe #savedListContainer::-webkit-scrollbar{width:10px;height:10px;}'+
+            '#twSnipeBody::-webkit-scrollbar-track,#twHelpBody::-webkit-scrollbar-track,#twSnipe textarea::-webkit-scrollbar-track,#twSnipe #coordCheckPreview::-webkit-scrollbar-track,#twSnipe #snipeSt::-webkit-scrollbar-track,#twSnipe #savedListContainer::-webkit-scrollbar-track{background:#f3eadb;border-radius:4px;}'+
+            '#twSnipeBody::-webkit-scrollbar-thumb,#twHelpBody::-webkit-scrollbar-thumb,#twSnipe textarea::-webkit-scrollbar-thumb,#twSnipe #coordCheckPreview::-webkit-scrollbar-thumb,#twSnipe #snipeSt::-webkit-scrollbar-thumb,#twSnipe #savedListContainer::-webkit-scrollbar-thumb{background:#a67c52;border-radius:4px;border:2px solid #f3eadb;}'+
             '#twSnipe textarea{overflow:auto !important;resize:vertical !important;}'+
             '.tw-resize-right{position:absolute;top:0;right:0;width:7px;height:100%;cursor:ew-resize;z-index:10;}'+
             '.tw-resize-left{position:absolute;top:0;left:0;width:7px;height:100%;cursor:ew-resize;z-index:10;}'+
             '.tw-resize-bottom{position:absolute;bottom:0;left:0;width:100%;height:7px;cursor:ns-resize;z-index:10;}'+
             '.tw-resize-corner{position:absolute;bottom:0;right:0;width:14px;height:14px;cursor:nwse-resize;z-index:11;background:linear-gradient(135deg,transparent 50%,#8a4500 50%);border-bottom-right-radius:8px;opacity:0.75;}'+
-            '.tw-resize-right:hover,.tw-resize-left:hover,.tw-resize-bottom:hover,.tw-resize-corner:hover{opacity:1;background-color:rgba(138,69,0,0.12);}'
+            '.tw-resize-right:hover,.tw-resize-left:hover,.tw-resize-bottom:hover,.tw-resize-corner:hover{opacity:1;background-color:rgba(138,69,0,0.12);}'+
+            '.tw-help-tab{background:#ede1cc;color:#592c00;border:1px solid #d4c4a8;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;border-radius:4px;}'+
+            '.tw-help-tab.active{background:#8a4500;color:#fff;border-color:#6b3400;}'
         ).appendTo('head');
     }
 
@@ -138,13 +144,14 @@
         '<div class="tw-resize-bottom" title="Потяните для увеличения высоты"></div>'+
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
-        '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.44 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
-        '<div style="display:flex;align-items:center;gap:6px;">'+
-        '<button id="expandWidthBtn" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
-        '<button id="expandHeightBtn" title="Выше / Ниже" style="background:#592c00;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↕</button>'+
-        '<label style="font-size:10px;color:#592c00;font-weight:bold;cursor:pointer;"><input type="checkbox" id="mobileModeToggle" '+(isMobileMode?'checked':'')+'> 📱 Мобил.</label>'+
-        '<span onclick="$(\'#twSnipe\').hide()" style="cursor:pointer;color:#8c7355;font-size:16px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
+        '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.45 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
+        '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
+        '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
+        '<button id="expandHeightBtn" type="button" title="Выше / Ниже" style="background:#592c00;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↕</button>'+
+        '<label style="font-size:10px;color:#592c00;font-weight:bold;cursor:pointer;white-space:nowrap;"><input type="checkbox" id="mobileModeToggle" '+(isMobileMode?'checked':'')+'> 📱 Мобил.</label>'+
+        '<span id="closeMainPanelBtn" style="cursor:pointer;color:#8c7355;font-size:16px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
         '</div>'+
         '</div>'+
 
@@ -419,51 +426,142 @@
     );
     $('body').append(p);
 
+    // Отдельное окно «Описание»
+    let helpModal = $('<div>').attr('id','twSnipeHelpModal').css({
+        display:'none', position:'fixed', top:'70px', left:'50%', transform:'translateX(-50%)',
+        zIndex:1000000, width:'680px', maxWidth:'94vw', height:'76vh', minWidth:'320px', minHeight:'240px',
+        background:'#fcf8f2', border:'2px solid #8a4500', borderRadius:'10px',
+        boxShadow:'0 16px 40px rgba(0,0,0,0.45)', overflow:'hidden', flexDirection:'column',
+        fontFamily:'-apple-system, BlinkMacSystemFont, sans-serif', color:'#2c2c2c'
+    }).html(
+        '<div class="tw-resize-right"></div>'+
+        '<div class="tw-resize-bottom"></div>'+
+        '<div class="tw-resize-corner"></div>'+
+        '<div id="twHelpHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f3eadb;border-bottom:2px solid #d4c4a8;cursor:move;user-select:none;flex-shrink:0;">'+
+        '<div style="display:flex;align-items:center;gap:8px;">'+
+        '<b style="color:#592c00;font-size:13px;">📖 Описание планера</b>'+
+        '<button type="button" class="tw-help-tab active" data-tab="features">Функционал</button>'+
+        '<button type="button" class="tw-help-tab" data-tab="guide">Пошагово</button>'+
+        '</div>'+
+        '<span id="closeHelpModalBtn" style="cursor:pointer;color:#6b3400;font-size:18px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
+        '</div>'+
+        '<div id="twHelpBody" style="flex:1;overflow-y:auto;padding:12px 16px;font-size:12px;line-height:1.5;">'+
+        '<div id="twHelpTabFeatures">'+
+        '<h4 style="margin:0 0 8px;color:#6b3400;">Функционал Мульти-Планировщика</h4>'+
+        '<ol style="margin:0;padding-left:18px;">'+
+        '<li style="margin-bottom:6px;"><b>Интерфейс, окна и адаптивность</b> — открывается поверх «Обзора деревень» (вкладка «Войска»), перетаскивается за шапку, поддерживает мобильный режим, ручное масштабирование и быстрое расширение по ширине/высоте, сохраняя размеры, позиции и данные в <code>localStorage</code>.</li>'+
+        '<li style="margin-bottom:6px;"><b>Серверное время и коррекция часов</b> — отображает текущее время сервера с ручной коррекцией в часах (<code>-</code> / <code>+</code> или ввод числа) для пересчёта отправки и прихода.</li>'+
+        '<li style="margin-bottom:6px;"><b>Загрузка данных мира и броней</b> — подтягивает списки игроков, племён, деревень, очков и бронирований, кэшируя их на время сессии.</li>'+
+        '<li style="margin-bottom:6px;"><b>Фильтр соотношения очков и брони</b> — отсеивает цели по правилам соотношения (<code>20 к 1</code>, казуал в <code>±%</code>, свой коэффициент <code>X к 1</code> или без лимита) и скрывает забронированные деревни.</li>'+
+        '<li style="margin-bottom:6px;"><b>Проверка целей и отсев своего племени</b> — сверяет координаты из общего списка с племенем источников, показывает совпадения чипами («Найдены свои») и формирует очищенный список целей.</li>'+
+        '<li style="margin-bottom:6px;"><b>Настройка параметров волн и шаблонов войск</b> — задаёт скорость мира, лимиты атак на цель и с одного источника (дворы и офф), юнит, тип атаки и минимальные шаблоны войск (с поддержкой миров с лучниками).</li>'+
+        '<li style="margin-bottom:6px;"><b>Ограничения по пути, БД и ночному бонусу</b> — учитывает максимальные часы пути, минимальный процент боевого духа и запрет отправки в указанный ночной интервал.</li>'+
+        '<li style="margin-bottom:6px;"><b>Двухэтапное распределение атак</b> — Этап 1 распределяет дворов (с приоритетом совпадения ника и дистанции), Этап 2 привязывает офф к целям из распределения дворов или напрямую по списку; есть режимы «Строго по списку», «Без дублей целей» и «Без дублей источников».</li>'+
+        '<li style="margin-bottom:6px;"><b>Списки результатов, остатков и экспорт в BB-код</b> — выводит маршруты с ссылками на площадь и сохранением, списки остатков/невошедших целей и готовый BB-код таблицы.</li>'+
+        '</ol>'+
+        '</div>'+
+        '<div id="twHelpTabGuide" style="display:none;">'+
+        '<h4 style="margin:0 0 8px;color:#6b3400;">Как пользоваться поэтапно</h4>'+
+        '<ol style="margin:0;padding-left:18px;">'+
+        '<li style="margin-bottom:6px;"><b>Подготовка и запуск:</b> откройте «Обзор деревень» (вкладка «Войска»), запустите скрипт, при необходимости растяните окно, сверьте «Время сервера» и выставьте «Коррекцию (ч)».</li>'+
+        '<li style="margin-bottom:6px;"><b>Правила мира и фильтры:</b> укажите «Скорость», лимиты атак «На цель» и «С ист.», настройте «Фильтр соотношения очков», «Убирать бронь» и флаг «Луки».</li>'+
+        '<li style="margin-bottom:6px;"><b>Координаты и проверка:</b> вставьте цели в «Цели (общий список)» и нажмите «🟡 Проверить цели». При необходимости заполните «Источники дворов» и «Источники оффа».</li>'+
+        '<li style="margin-bottom:6px;"><b>Время и шаблоны:</b> задайте дату/время прихода дворов и оффа, юниты, типы атак, минимальные шаблоны, «Макс. ч. пути», «Мин. БД %» и «Без ночи».</li>'+
+        '<li style="margin-bottom:6px;"><b>Этап 1 (дворы):</b> нажмите «👑 Этап 1: Распределить дворы», проверьте «Распределение дворов», «Нет пары / Вне плана» и «Неиспользованные дворы».</li>'+
+        '<li style="margin-bottom:6px;"><b>Этап 2 (офф):</b> нажмите «⚔️ Этап 2: Распределить офф», проверьте «Неиспользованный офф» и «Не подошли по времени/БД».</li>'+
+        '<li style="margin-bottom:6px;"><b>Сохранение и BB-код:</b> сохраняйте маршруты кнопкой «Сохр.» или «Всё», проверьте сортировку в «Сохран» и нажмите «Копировать» у поля BB-кода. Перед новым масс-ударом используйте «🗑️ Сброс».</li>'+
+        '</ol>'+
+        '</div>'+
+        '</div>'
+    );
+    $('body').append(helpModal);
+
+    $('#openHelpModalBtn').on('click', function(e){
+        e.stopPropagation();
+        let m = $('#twSnipeHelpModal');
+        if(m.is(':visible')) m.hide();
+        else m.css({ display:'flex', transform:'none', left: Math.max(12, Math.round((window.innerWidth - m.outerWidth()) / 2)) + 'px', top: '64px' });
+    });
+    $('#closeHelpModalBtn').on('click', function(){ $('#twSnipeHelpModal').hide(); });
+    $('#closeMainPanelBtn').on('click', function(){ $('#twSnipeHelpModal').hide(); $('#twSnipe').hide(); });
+
+    helpModal.on('click', '.tw-help-tab', function(){
+        let tab = $(this).data('tab');
+        $('.tw-help-tab').removeClass('active');
+        $(this).addClass('active');
+        $('#twHelpTabFeatures').toggle(tab === 'features');
+        $('#twHelpTabGuide').toggle(tab === 'guide');
+        $('#twHelpBody').scrollTop(0);
+    });
+
+    // Перетаскивание модального окна описания
+    let helpDrag = null;
+    $('#twHelpHeader').on('mousedown touchstart', function(e){
+        if($(e.target).is('button, span')) return;
+        let cx = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
+        let cy = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
+        let rect = helpModal[0].getBoundingClientRect();
+        helpModal.css({ left: rect.left + 'px', top: rect.top + 'px', transform: 'none' });
+        helpDrag = { startX: cx, startY: cy, left: rect.left, top: rect.top };
+        e.preventDefault();
+    });
+
     // Перетаскивание границ панели (влево, вправо, вниз, угол)
     let resizeState = null;
-    p.on('mousedown touchstart', '.tw-resize-right, .tw-resize-left, .tw-resize-bottom, .tw-resize-corner', function(e){
+    $('body').on('mousedown touchstart', '#twSnipe .tw-resize-right, #twSnipe .tw-resize-left, #twSnipe .tw-resize-bottom, #twSnipe .tw-resize-corner, #twSnipeHelpModal .tw-resize-right, #twSnipeHelpModal .tw-resize-bottom, #twSnipeHelpModal .tw-resize-corner', function(e){
+        let targetEl = $(this).closest('#twSnipeHelpModal').length ? $('#twSnipeHelpModal') : $('#twSnipe');
         let mode = $(this).hasClass('tw-resize-corner') ? 'both'
                  : $(this).hasClass('tw-resize-right') ? 'right'
                  : $(this).hasClass('tw-resize-left') ? 'left' : 'bottom';
         let clientX = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
         let clientY = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
-        let rect = p[0].getBoundingClientRect();
-        resizeState = { mode, startX: clientX, startY: clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-        p.css({ left: rect.left + 'px', top: rect.top + 'px', right: 'auto', bottom: 'auto', transform: 'none' });
+        let rect = targetEl[0].getBoundingClientRect();
+        resizeState = { target: targetEl, mode, startX: clientX, startY: clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+        targetEl.css({ left: rect.left + 'px', top: rect.top + 'px', right: 'auto', bottom: 'auto', transform: 'none' });
         e.preventDefault();
         e.stopPropagation();
     });
 
     $(document).on('mousemove touchmove', function(e){
-        if(!resizeState) return;
         let clientX = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
         let clientY = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
         if(!clientX || !clientY) return;
+
+        if(helpDrag){
+            helpModal.css({
+                left: Math.max(0, helpDrag.left + (clientX - helpDrag.startX)) + 'px',
+                top: Math.max(0, helpDrag.top + (clientY - helpDrag.startY)) + 'px'
+            });
+            return;
+        }
+        if(!resizeState) return;
         let dx = clientX - resizeState.startX;
         let dy = clientY - resizeState.startY;
         let maxW = Math.floor(window.innerWidth * 0.99);
         let maxH = Math.floor(window.innerHeight * 0.98);
+        let isMain = resizeState.target.attr('id') === 'twSnipe';
 
         if(resizeState.mode === 'right' || resizeState.mode === 'both'){
-            let newW = Math.max(400, Math.min(maxW - resizeState.left, resizeState.width + dx));
-            p.css('width', newW + 'px');
-            panelWidth = Math.round(newW) + 'px';
+            let newW = Math.max(isMain ? 400 : 320, Math.min(maxW - resizeState.left, resizeState.width + dx));
+            resizeState.target.css('width', newW + 'px');
+            if(isMain) panelWidth = Math.round(newW) + 'px';
         }
-        if(resizeState.mode === 'left'){
+        if(resizeState.mode === 'left' && isMain){
             let newW = Math.max(400, Math.min(resizeState.left + resizeState.width - 8, resizeState.width - dx));
             let newLeft = resizeState.left + (resizeState.width - newW);
-            p.css({ width: newW + 'px', left: newLeft + 'px' });
+            resizeState.target.css({ width: newW + 'px', left: newLeft + 'px' });
             panelWidth = Math.round(newW) + 'px';
             panelLeft = Math.round(newLeft) + 'px';
         }
         if(resizeState.mode === 'bottom' || resizeState.mode === 'both'){
-            let newH = Math.max(260, Math.min(maxH - resizeState.top, resizeState.height + dy));
-            p.css('height', newH + 'px');
-            panelHeight = Math.round(newH) + 'px';
+            let newH = Math.max(240, Math.min(maxH - resizeState.top, resizeState.height + dy));
+            resizeState.target.css('height', newH + 'px');
+            if(isMain) panelHeight = Math.round(newH) + 'px';
         }
     });
 
     $(document).on('mouseup touchend', function(){
+        helpDrag = null;
         if(resizeState){
             resizeState = null;
             saveStateToCache();
