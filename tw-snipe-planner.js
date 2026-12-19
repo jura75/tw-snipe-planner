@@ -145,7 +145,7 @@
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.45 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.45 🤡 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
         '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
