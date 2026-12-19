@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Tribal Wars Multi-Planner (v9.43 - Side Resize & Source Copy)
+// @name         Tribal Wars Multi-Planner (v9.44 - Scrollbars & Multi-Side Resize)
 // @namespace    https://github.com/
-// @version      9.43
-// @description  Multi-planner with resizable side width, copy/clear on sources, own-tribe chips & clean filtered targets
+// @version      9.44
+// @description  Multi-planner with visible side/box scrollbars, left/right/bottom resize handles, copy/clear on sources
 // @match        https://*.tribalwars.net/game.php*
 // @match        https://*.voynamisli.ru/game.php*
 // @match        https://*.plemiona.pl/game.php*
@@ -25,6 +25,21 @@
     let p=$('#twSnipe');
     if(p.length){p.toggle();return;}
 
+    if(!document.getElementById('twSnipeScrollStyles')){
+        $('<style id="twSnipeScrollStyles">').text(
+            '#twSnipeBody{scrollbar-width:thin;scrollbar-color:#8a4500 #f3eadb;}'+
+            '#twSnipeBody::-webkit-scrollbar,#twSnipe textarea::-webkit-scrollbar,#twSnipe #coordCheckPreview::-webkit-scrollbar,#twSnipe #snipeSt::-webkit-scrollbar,#twSnipe #savedListContainer::-webkit-scrollbar{width:10px;height:10px;}'+
+            '#twSnipeBody::-webkit-scrollbar-track,#twSnipe textarea::-webkit-scrollbar-track,#twSnipe #coordCheckPreview::-webkit-scrollbar-track,#twSnipe #snipeSt::-webkit-scrollbar-track,#twSnipe #savedListContainer::-webkit-scrollbar-track{background:#f3eadb;border-radius:4px;}'+
+            '#twSnipeBody::-webkit-scrollbar-thumb,#twSnipe textarea::-webkit-scrollbar-thumb,#twSnipe #coordCheckPreview::-webkit-scrollbar-thumb,#twSnipe #snipeSt::-webkit-scrollbar-thumb,#twSnipe #savedListContainer::-webkit-scrollbar-thumb{background:#a67c52;border-radius:4px;border:2px solid #f3eadb;}'+
+            '#twSnipe textarea{overflow:auto !important;resize:vertical !important;}'+
+            '.tw-resize-right{position:absolute;top:0;right:0;width:7px;height:100%;cursor:ew-resize;z-index:10;}'+
+            '.tw-resize-left{position:absolute;top:0;left:0;width:7px;height:100%;cursor:ew-resize;z-index:10;}'+
+            '.tw-resize-bottom{position:absolute;bottom:0;left:0;width:100%;height:7px;cursor:ns-resize;z-index:10;}'+
+            '.tw-resize-corner{position:absolute;bottom:0;right:0;width:14px;height:14px;cursor:nwse-resize;z-index:11;background:linear-gradient(135deg,transparent 50%,#8a4500 50%);border-bottom-right-radius:8px;opacity:0.75;}'+
+            '.tw-resize-right:hover,.tw-resize-left:hover,.tw-resize-bottom:hover,.tw-resize-corner:hover{opacity:1;background-color:rgba(138,69,0,0.12);}'
+        ).appendTo('head');
+    }
+
     let srvDate='30.08.2026';
     let urlParams = new URLSearchParams(window.location.search);
     let sitterParam = urlParams.get('t') ? 't=' + urlParams.get('t') + '&' : '';
@@ -44,6 +59,8 @@
     let timeOffsetHours = cachedData.timeOffsetHours !== undefined ? parseFloat(cachedData.timeOffsetHours) : 0;
     let panelWidth = cachedData.panelWidth || null;
     let panelHeight = cachedData.panelHeight || null;
+    let panelLeft = cachedData.panelLeft || null;
+    let panelTop = cachedData.panelTop || null;
 
     window.twWorldPlayers = window.twWorldPlayers || null;
     window.twWorldPlayerAlly = window.twWorldPlayerAlly || null;
@@ -88,35 +105,50 @@
     function getPanelStyles(mobile) {
         if (mobile) {
             return {
-                position:'fixed', top:'10px', left:'50%', transform:'translateX(-50%)', right:'auto', bottom:'auto',
+                position:'fixed',
+                top: panelTop || '10px',
+                left: panelLeft || '2vw',
+                right:'auto', bottom:'auto', transform:'none',
                 zIndex:999999, background:'#fcf8f2', border:'1px solid #d4c4a8', borderRadius:'8px',
-                boxShadow:'0 5px 15px rgba(0,0,0,0.3)', padding:'8px',
-                width: panelWidth || '95vw', maxWidth:'98vw',
-                minWidth:'300px', height: panelHeight || '88vh', minHeight:'300px',
-                overflow:'auto', resize:'horizontal',
+                boxShadow:'0 5px 15px rgba(0,0,0,0.3)', padding:'0',
+                width: panelWidth || '96vw', maxWidth:'99vw',
+                minWidth:'300px', height: panelHeight || '88vh', minHeight:'260px',
+                overflow:'hidden', display:'flex', flexDirection:'column',
                 fontFamily:'-apple-system, BlinkMacSystemFont, sans-serif', color:'#2c2c2c'
             };
         }
         return {
-            position:'fixed', top:'40px', right:'20px', left:'auto', bottom:'auto', transform:'none',
+            position:'fixed',
+            top: panelTop || '30px',
+            left: panelLeft || 'auto',
+            right: panelLeft ? 'auto' : '16px',
+            bottom:'auto', transform:'none',
             zIndex:999999, background:'#fcf8f2', border:'1px solid #d4c4a8', borderRadius:'10px',
-            boxShadow:'0 10px 25px rgba(0,0,0,0.2)', padding:'12px',
-            width: panelWidth || '820px', maxWidth:'98vw',
-            minWidth:'400px', height: panelHeight || '90vh', minHeight:'300px',
-            overflow:'auto', resize:'both',
+            boxShadow:'0 10px 25px rgba(0,0,0,0.2)', padding:'0',
+            width: panelWidth || '840px', maxWidth:'98vw',
+            minWidth:'420px', height: panelHeight || '92vh', minHeight:'280px',
+            overflow:'hidden', display:'flex', flexDirection:'column',
             fontFamily:'-apple-system, BlinkMacSystemFont, sans-serif', color:'#2c2c2c'
         };
     }
 
     p=$('<div>').attr('id','twSnipe').css(getPanelStyles(isMobileMode)).html(
-        '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:2px solid #e6d8c3;padding-bottom:4px;cursor:move;user-select:none;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.43 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
-        '<div style="display:flex;align-items:center;gap:8px;">'+
-        '<button id="expandWidthBtn" title="Расширить вбок" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
+        '<div class="tw-resize-left" title="Потяните для расширения влево"></div>'+
+        '<div class="tw-resize-right" title="Потяните для расширения вправо"></div>'+
+        '<div class="tw-resize-bottom" title="Потяните для увеличения высоты"></div>'+
+        '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
+
+        '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;">'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;">⚔️ Мульти-Планировщик v9.44 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<div style="display:flex;align-items:center;gap:6px;">'+
+        '<button id="expandWidthBtn" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
+        '<button id="expandHeightBtn" title="Выше / Ниже" style="background:#592c00;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↕</button>'+
         '<label style="font-size:10px;color:#592c00;font-weight:bold;cursor:pointer;"><input type="checkbox" id="mobileModeToggle" '+(isMobileMode?'checked':'')+'> 📱 Мобил.</label>'+
         '<span onclick="$(\'#twSnipe\').hide()" style="cursor:pointer;color:#8c7355;font-size:16px;font-weight:bold;padding:0 4px;" title="Закрыть">&times;</span>'+
         '</div>'+
         '</div>'+
+
+        '<div id="twSnipeBody" style="flex:1;overflow-y:scroll;overflow-x:hidden;padding:8px 12px 14px;box-sizing:border-box;">'+
 
         '<div style="display:flex;justify-content:space-between;align-items:center;background:#f3eadb;padding:5px 8px;border-radius:5px;border:1px solid #e3d2bd;margin-bottom:6px;">'+
         '<div style="font-size:10px;color:#592c00;font-weight:600;">🕒 Время сервера: <span id="serverClockDisplay" style="font-weight:bold;color:#b22222;font-family:monospace;font-size:11px;">00:00:00</span></div>'+
@@ -178,73 +210,73 @@
         '<button id="checkCoordsBtn" style="background:#f9a825;color:#2c2c2c;border:1px solid #c79100;padding:1px 6px;font-size:9px;cursor:pointer;border-radius:3px;font-weight:700;">🟡 Проверить цели</button>'+
         '</div>'+
         '</div>'+
-        '<textarea id="targetsCoord" placeholder="512|505..." style="width:100%;height:38px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea>'+
+        '<textarea id="targetsCoord" placeholder="512|505..." style="width:100%;height:44px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea>'+
         '</div>'+
 
         '<div style="display:flex;gap:6px;margin-bottom:6px;">'+
-        '<div style="flex:1;background:#fffde7;border:1px solid #fbc02d;border-radius:5px;padding:5px;">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">'+
-        '<b style="font-size:9px;color:#7f6000;">🟡 Найдены свои (<span id="ownTribeCount">0</span>):</b>'+
-        '<div style="display:flex;gap:3px;">'+
+        '<div style="flex:1;min-width:0;background:#fffde7;border:1px solid #fbc02d;border-radius:5px;padding:5px;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:4px;">'+
+        '<b style="font-size:9px;color:#7f6000;white-space:nowrap;">🟡 Найдены свои (<span id="ownTribeCount">0</span>):</b>'+
+        '<div style="display:flex;gap:3px;flex-shrink:0;">'+
         '<button id="clearOwnTribeBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '<button id="copyOwnTribeBtn" style="background:#f9a825;color:#2c2c2c;border:1px solid #c79100;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:700;">Копировать</button>'+
         '</div>'+
         '</div>'+
-        '<div id="coordCheckPreview" style="font-size:9px;max-height:58px;overflow-y:auto;background:#fffdf2;padding:3px;border:1px solid #e6c200;border-radius:2px;color:#666;">Нажмите «Проверить цели».</div>'+
+        '<div id="coordCheckPreview" style="font-size:9px;height:62px;overflow:auto;resize:vertical;background:#fffdf2;padding:3px;border:1px solid #e6c200;border-radius:2px;color:#666;">Нажмите «Проверить цели».</div>'+
         '</div>'+
-        '<div style="flex:1;background:#f1f8e9;border:1px solid #9ccc65;border-radius:5px;padding:5px;">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">'+
-        '<b style="font-size:9px;color:#33691e;">✅ Отсеянные цели без своих (<span id="filteredTargetsCount">0</span>):</b>'+
-        '<div style="display:flex;gap:3px;">'+
+        '<div style="flex:1;min-width:0;background:#f1f8e9;border:1px solid #9ccc65;border-radius:5px;padding:5px;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:4px;">'+
+        '<b style="font-size:9px;color:#33691e;white-space:nowrap;">✅ Отсеянные цели без своих (<span id="filteredTargetsCount">0</span>):</b>'+
+        '<div style="display:flex;gap:3px;flex-shrink:0;">'+
         '<button id="clearFilteredTargetsBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '<button id="copyFilteredTargetsBtn" style="background:#558b2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:700;">Копировать</button>'+
         '</div>'+
         '</div>'+
-        '<textarea id="filteredTargetsExport" style="width:100%;height:58px;font-size:9px;box-sizing:border-box;padding:3px;border:1px solid #aed581;border-radius:2px;background:#fff;" placeholder="Чистые координаты без жёлтых..."></textarea>'+
+        '<textarea id="filteredTargetsExport" style="width:100%;height:62px;font-size:9px;box-sizing:border-box;padding:3px;border:1px solid #aed581;border-radius:2px;background:#fff;" placeholder="Чистые координаты без жёлтых..."></textarea>'+
         '</div>'+
         '</div>'+
 
         '<div style="display:flex;gap:6px;margin-bottom:6px;">'+
-        '<div style="flex:1;">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
-        '<b style="font-size:10px;color:#4a3b2c;">🏰 Источники дворов:</b>'+
-        '<div style="display:flex;gap:3px;">'+
+        '<div style="flex:1;min-width:0;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;gap:4px;">'+
+        '<b style="font-size:10px;color:#4a3b2c;white-space:nowrap;">🏰 Источники дворов:</b>'+
+        '<div style="display:flex;gap:3px;flex-shrink:0;">'+
         '<button id="clearYardsSrcBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '<button id="copyYardsSrcBtn" style="background:#8a4500;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
         '</div>'+
-        '<textarea id="yardsSource" placeholder="513|425..." style="width:100%;height:35px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea></div>'+
-        '<div style="flex:1;">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
-        '<b style="font-size:10px;color:#4a3b2c;">⚔️ Источники оффа (Свои по никам):</b>'+
-        '<div style="display:flex;gap:3px;">'+
+        '<textarea id="yardsSource" placeholder="513|425..." style="width:100%;height:42px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea></div>'+
+        '<div style="flex:1;min-width:0;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;gap:4px;">'+
+        '<b style="font-size:10px;color:#4a3b2c;white-space:nowrap;">⚔️ Источники оффа (Свои по никам):</b>'+
+        '<div style="display:flex;gap:3px;flex-shrink:0;">'+
         '<button id="clearOffsSrcBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '<button id="copyOffsSrcBtn" style="background:#2e7d32;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
         '</div>'+
-        '<textarea id="offsSource" placeholder="513|425..." style="width:100%;height:35px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea></div>'+
+        '<textarea id="offsSource" placeholder="513|425..." style="width:100%;height:42px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea></div>'+
         '</div>'+
 
         '<div style="display:flex;gap:6px;margin-bottom:6px;">'+
-        '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
-        '<b style="font-size:9px;color:#592c00;">🏰 Распределение дворов:</b>'+
-        '<div style="display:flex;gap:3px;">'+
+        '<div style="flex:1;min-width:0;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;gap:4px;">'+
+        '<b style="font-size:9px;color:#592c00;white-space:nowrap;">🏰 Распределение дворов:</b>'+
+        '<div style="display:flex;gap:3px;flex-shrink:0;">'+
         '<button id="clearYardAllocBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '<button id="copyYardAllocBtn" style="background:#8a4500;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
         '</div>'+
-        '<textarea id="yardAllocExport" style="width:100%;height:35px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="[saiz] Двор ➔ Цель..."></textarea>'+
+        '<textarea id="yardAllocExport" style="width:100%;height:42px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="[saiz] Двор ➔ Цель..."></textarea>'+
         '</div>'+
-        '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
-        '<b style="font-size:9px;color:#b71c1c;">🚫 Нет пары / Вне плана (<span id="unplannedCount">0</span>):</b>'+
-        '<div style="display:flex;gap:3px;">'+
+        '<div style="flex:1;min-width:0;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;gap:4px;">'+
+        '<b style="font-size:9px;color:#b71c1c;white-space:nowrap;">🚫 Нет пары / Вне плана (<span id="unplannedCount">0</span>):</b>'+
+        '<div style="display:flex;gap:3px;flex-shrink:0;">'+
         '<button id="clearUnplannedBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '<button id="copyUnplannedBtn" style="background:#b71c1c;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
         '</div>'+
-        '<textarea id="unplannedExport" style="width:100%;height:35px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Цели без пары по очкам, бронь или вне плана..."></textarea>'+
+        '<textarea id="unplannedExport" style="width:100%;height:42px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Цели без пары по очкам, бронь или вне плана..."></textarea>'+
         '</div>'+
         '</div>'+
 
@@ -330,14 +362,14 @@
         '</div>'+
 
         '<div id="resultsBlockContainer" style="display:flex;gap:6px;margin-bottom:6px;">'+
-        '<div style="flex:1;">'+
+        '<div style="flex:1;min-width:0;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
         '<b style="font-size:10px;color:#592c00;">Найденные:</b>'+
         '<button id="clearCalculatedBtn" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '</div>'+
-        '<div id="snipeSt" style="font-size:10px;background:#fff;padding:5px;border:1px solid #d4c4a8;border-radius:4px;height:120px;overflow-y:auto;">Выберите этап расчета.</div>'+
+        '<div id="snipeSt" style="font-size:10px;background:#fff;padding:5px;border:1px solid #d4c4a8;border-radius:4px;height:130px;overflow:auto;resize:vertical;">Выберите этап расчета.</div>'+
         '</div>'+
-        '<div style="flex:1;">'+
+        '<div style="flex:1;min-width:0;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
         '<b style="font-size:10px;color:#592c00;">Сохран (<span id="savedCount">0</span>):</b>'+
         '<div>'+
@@ -345,68 +377,118 @@
         '<button id="clearAllSaved" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Очистить</button>'+
         '</div>'+
         '</div>'+
-        '<div id="savedListContainer" style="font-size:10px;background:#fff;padding:5px;border:1px solid #d4c4a8;border-radius:4px;height:120px;overflow-y:auto;">Пока пусто.</div>'+
+        '<div id="savedListContainer" style="font-size:10px;background:#fff;padding:5px;border:1px solid #d4c4a8;border-radius:4px;height:130px;overflow:auto;resize:vertical;">Пока пусто.</div>'+
         '</div>'+
         '</div>'+
 
         '<div style="display:flex;gap:6px;margin-bottom:6px;">'+
-        '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<div style="flex:1;min-width:0;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
         '<b style="font-size:9px;color:#2e7d32;">📦 Неиспользованный офф (<span id="reserveCount">0</span>):</b>'+
         '<button id="copyReserveBtn" style="background:#2e7d32;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
-        '<textarea id="reserveOffsExport" style="width:100%;height:32px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Остаток оффов..."></textarea>'+
+        '<textarea id="reserveOffsExport" style="width:100%;height:38px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Остаток оффов..."></textarea>'+
         '</div>'+
-        '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<div style="flex:1;min-width:0;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
         '<b style="font-size:9px;color:#b71c1c;">🚫 Не подошли по времени/БД (<span id="unfitCount">0</span>):</b>'+
         '<button id="copyUnfitCoordsBtn" style="background:#b71c1c;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
-        '<textarea id="unfitCoordsExport" style="width:100%;height:32px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Превысившие лимит времени или низкий БД..."></textarea>'+
+        '<textarea id="unfitCoordsExport" style="width:100%;height:38px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Превысившие лимит времени или низкий БД..."></textarea>'+
         '</div>'+
         '</div>'+
 
         '<div style="display:flex;gap:6px;">'+
-        '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<div style="flex:1;min-width:0;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
         '<b style="font-size:9px;color:#592c00;">BB-код:</b>'+
         '<button id="copyExportBtn" style="background:#8a4500;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
-        '<textarea id="snipeExport" style="width:100%;height:32px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="BB-код..."></textarea>'+
+        '<textarea id="snipeExport" style="width:100%;height:38px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="BB-код..."></textarea>'+
         '</div>'+
-        '<div style="flex:1;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
+        '<div style="flex:1;min-width:0;background:#f3eadb;padding:5px;border-radius:5px;border:1px solid #e3d2bd;">'+
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">'+
         '<b style="font-size:9px;color:#8a4500;">🏰 Неиспользованные дворы (<span id="unplannedYardsCount">0</span>):</b>'+
         '<button id="copyUnplannedYardsBtn" style="background:#8a4500;color:#fff;border:none;padding:1px 4px;font-size:8px;cursor:pointer;border-radius:2px;font-weight:600;">Копировать</button>'+
         '</div>'+
-        '<textarea id="unplannedYardsExport" style="width:100%;height:32px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Координата — причина..."></textarea>'+
+        '<textarea id="unplannedYardsExport" style="width:100%;height:38px;font-size:8px;box-sizing:border-box;padding:2px;border:1px solid #c7b299;border-radius:2px;background:#fff;" placeholder="Координата — причина..."></textarea>'+
         '</div>'+
+        '</div>'+
+
         '</div>'
     );
     $('body').append(p);
 
-    // Сохранение размера панели при ручном расширении мышью
-    if (window.ResizeObserver && p[0]) {
-        let ro = new ResizeObserver(entries => {
-            for (let entry of entries) {
-                let w = Math.round(entry.contentRect.width + 24);
-                let h = Math.round(entry.contentRect.height + 24);
-                if (w > 200 && h > 200) {
-                    panelWidth = w + 'px';
-                    panelHeight = h + 'px';
-                    saveStateToCache();
-                }
-            }
-        });
-        ro.observe(p[0]);
-    }
+    // Перетаскивание границ панели (влево, вправо, вниз, угол)
+    let resizeState = null;
+    p.on('mousedown touchstart', '.tw-resize-right, .tw-resize-left, .tw-resize-bottom, .tw-resize-corner', function(e){
+        let mode = $(this).hasClass('tw-resize-corner') ? 'both'
+                 : $(this).hasClass('tw-resize-right') ? 'right'
+                 : $(this).hasClass('tw-resize-left') ? 'left' : 'bottom';
+        let clientX = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
+        let clientY = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
+        let rect = p[0].getBoundingClientRect();
+        resizeState = { mode, startX: clientX, startY: clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+        p.css({ left: rect.left + 'px', top: rect.top + 'px', right: 'auto', bottom: 'auto', transform: 'none' });
+        e.preventDefault();
+        e.stopPropagation();
+    });
+
+    $(document).on('mousemove touchmove', function(e){
+        if(!resizeState) return;
+        let clientX = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
+        let clientY = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
+        if(!clientX || !clientY) return;
+        let dx = clientX - resizeState.startX;
+        let dy = clientY - resizeState.startY;
+        let maxW = Math.floor(window.innerWidth * 0.99);
+        let maxH = Math.floor(window.innerHeight * 0.98);
+
+        if(resizeState.mode === 'right' || resizeState.mode === 'both'){
+            let newW = Math.max(400, Math.min(maxW - resizeState.left, resizeState.width + dx));
+            p.css('width', newW + 'px');
+            panelWidth = Math.round(newW) + 'px';
+        }
+        if(resizeState.mode === 'left'){
+            let newW = Math.max(400, Math.min(resizeState.left + resizeState.width - 8, resizeState.width - dx));
+            let newLeft = resizeState.left + (resizeState.width - newW);
+            p.css({ width: newW + 'px', left: newLeft + 'px' });
+            panelWidth = Math.round(newW) + 'px';
+            panelLeft = Math.round(newLeft) + 'px';
+        }
+        if(resizeState.mode === 'bottom' || resizeState.mode === 'both'){
+            let newH = Math.max(260, Math.min(maxH - resizeState.top, resizeState.height + dy));
+            p.css('height', newH + 'px');
+            panelHeight = Math.round(newH) + 'px';
+        }
+    });
+
+    $(document).on('mouseup touchend', function(){
+        if(resizeState){
+            resizeState = null;
+            saveStateToCache();
+        }
+    });
 
     $('#expandWidthBtn').click(function(){
-        let curW = parseInt(p.css('width'), 10) || 820;
-        let maxW = Math.floor(window.innerWidth * 0.96);
-        let nextW = curW < 1100 ? Math.min(1220, maxW) : 820;
+        let rect = p[0].getBoundingClientRect();
+        let maxW = Math.floor(window.innerWidth * 0.97);
+        let nextW = rect.width < 1100 ? Math.min(1320, maxW) : 840;
+        let nextLeft = Math.max(8, Math.min(window.innerWidth - nextW - 8, rect.left));
         panelWidth = nextW + 'px';
-        p.css({ width: panelWidth, left: '16px', right: 'auto', transform: 'none' });
+        panelLeft = nextLeft + 'px';
+        p.css({ width: panelWidth, left: panelLeft, right: 'auto', transform: 'none' });
+        saveStateToCache();
+    });
+
+    $('#expandHeightBtn').click(function(){
+        let rect = p[0].getBoundingClientRect();
+        let maxH = Math.floor(window.innerHeight * 0.96);
+        let nextH = rect.height < maxH - 40 ? maxH : Math.floor(window.innerHeight * 0.72);
+        let nextTop = Math.max(8, Math.min(window.innerHeight - nextH - 8, rect.top));
+        panelHeight = nextH + 'px';
+        panelTop = nextTop + 'px';
+        p.css({ height: panelHeight, top: panelTop, bottom: 'auto' });
         saveStateToCache();
     });
 
@@ -520,18 +602,22 @@
         let clientX = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
         let clientY = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
         startX = clientX; startY = clientY;
-        let el = $('#twSnipe');
-        initialLeft = el.offset().left; initialTop = el.offset().top;
-        el.css({right: 'auto', bottom: 'auto', transform: 'none'});
+        let rect = p[0].getBoundingClientRect();
+        initialLeft = rect.left; initialTop = rect.top;
+        p.css({right: 'auto', bottom: 'auto', transform: 'none', left: initialLeft + 'px', top: initialTop + 'px'});
         e.preventDefault();
     });
     $(document).on('mousemove touchmove', function(e) {
         let clientX = e.clientX || (e.originalEvent.touches && e.originalEvent.touches[0].clientX);
         let clientY = e.clientY || (e.originalEvent.touches && e.originalEvent.touches[0].clientY);
         if (!clientX || !clientY || !isDragging) return;
-        $('#twSnipe').css({ left: (initialLeft + (clientX - startX)) + 'px', top: (initialTop + (clientY - startY)) + 'px' });
+        let newLeft = Math.max(0, initialLeft + (clientX - startX));
+        let newTop = Math.max(0, initialTop + (clientY - startY));
+        panelLeft = Math.round(newLeft) + 'px';
+        panelTop = Math.round(newTop) + 'px';
+        p.css({ left: panelLeft, top: panelTop });
     });
-    $(document).on('mouseup touchend', function() { isDragging = false; });
+    $(document).on('mouseup touchend', function() { if(isDragging){ isDragging = false; saveStateToCache(); } });
 
     if(cachedData.targetsCoord) $('#targetsCoord').val(cachedData.targetsCoord);
     if(cachedData.yardsSource) $('#yardsSource').val(cachedData.yardsSource);
@@ -615,7 +701,7 @@
             mobileMode: $('#mobileModeToggle').is(':checked'), hasArchers: $('#worldArchersToggle').is(':checked'),
             calcWithYards: $('#calcWithYardsToggle').is(':checked'), calcWithOffs: $('#calcWithOffsToggle').is(':checked'),
             timeOffsetHours: $('#timeOffsetInput').val(),
-            panelWidth: panelWidth, panelHeight: panelHeight,
+            panelWidth: panelWidth, panelHeight: panelHeight, panelLeft: panelLeft, panelTop: panelTop,
             yardsUnits: collectUnits('y'), offsUnits: collectUnits('o'),
             savedRoutes: window.twSavedRoutes, lastCalculatedRoutes: window.lastCalculatedRoutes
         };
