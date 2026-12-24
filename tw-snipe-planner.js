@@ -88,10 +88,18 @@
             return { min: Math.ceil(points / f), max: points * f };
         }
         if (mode === 'casual') {
-            const pct = (parseFloat(casualPctVal) || 20) / 100;
+            const pct = Math.max(0, parseFloat(casualPctVal) || 20) / 100;
             return { min: Math.ceil(points * (1 - pct)), max: Math.floor(points * (1 + pct)) };
         }
         return { min: 0, max: Infinity };
+    }
+
+    function canAttackCasualSymmetric(ownPoints, enemyPoints, casualPctVal) {
+        ownPoints = Number(ownPoints) || 0;
+        enemyPoints = Number(enemyPoints) || 0;
+        if (ownPoints <= 0 || enemyPoints <= 0) return false;
+        const pct = Math.max(0, parseFloat(casualPctVal) || 20) / 100;
+        return Math.max(ownPoints, enemyPoints) <= Math.floor(Math.min(ownPoints, enemyPoints) * (1 + pct));
     }
 
     function canAttackByRatio(ownPoints, enemyPoints, isBarbarian) {
@@ -103,6 +111,10 @@
         ownPoints = Number(ownPoints) || 0;
         enemyPoints = Number(enemyPoints) || 0;
         if (ownPoints <= 0 || enemyPoints <= 0) return false;
+
+        if (mode === 'casual') {
+            return canAttackCasualSymmetric(ownPoints, enemyPoints, $('#twCasualPctVal').val());
+        }
 
         let range = getAttackWindowRange(ownPoints, mode, $('#twCustomRatioVal').val(), $('#twCasualPctVal').val());
         return enemyPoints >= range.min && enemyPoints <= range.max;
@@ -451,7 +463,7 @@
         '<li style="margin-bottom:6px;"><b>Интерфейс, окна и адаптивность</b> — открывается поверх «Обзора деревень» (вкладка «Войска»), перетаскивается за шапку, поддерживает мобильный режим, ручное масштабирование и быстрое расширение по ширине/высоте, сохраняя размеры, позиции и данные в <code>localStorage</code>.</li>'+
         '<li style="margin-bottom:6px;"><b>Серверное время и коррекция часов</b> — отображает текущее время сервера с ручной коррекцией в часах (<code>-</code> / <code>+</code> или ввод числа) для пересчёта отправки и прихода.</li>'+
         '<li style="margin-bottom:6px;"><b>Загрузка данных мира и броней</b> — подтягивает списки игроков, племён, деревень, очков и бронирований, кэшируя их на время сессии.</li>'+
-        '<li style="margin-bottom:6px;"><b>Фильтр соотношения очков и брони</b> — отсеивает цели по правилам соотношения (<code>20 к 1</code>, казуал в <code>±%</code>, свой коэффициент <code>X к 1</code> или без лимита) и скрывает забронированные деревни.</li>'+
+        '<li style="margin-bottom:6px;"><b>Фильтр соотношения очков и брони</b> — отсеивает цели по правилам соотношения (<code>20 к 1</code>, симметричный казуал в <code>±%</code>, свой коэффициент <code>X к 1</code> или без лимита) и скрывает забронированные деревни.</li>'+
         '<li style="margin-bottom:6px;"><b>Проверка целей и отсев своего племени</b> — сверяет координаты из общего списка с племенем источников, показывает совпадения чипами («Найдены свои») и формирует очищенный список целей.</li>'+
         '<li style="margin-bottom:6px;"><b>Настройка параметров волн и шаблонов войск</b> — задаёт скорость мира, лимиты атак на цель и с одного источника (дворы и офф), юнит, тип атаки и минимальные шаблоны войск (с поддержкой миров с лучниками).</li>'+
         '<li style="margin-bottom:6px;"><b>Ограничения по пути, БД и ночному бонусу</b> — учитывает максимальные часы пути, минимальный процент боевого духа и запрет отправки в указанный ночной интервал.</li>'+
@@ -613,7 +625,8 @@
         let myPts = (window.twWorldPlayerPoints && window.twWorldPlayerPoints[String(game_data.player.id)]) || 0;
         if (mode === 'off' || !myPts) { $('#twRatioRangeHint').text(''); return; }
         let r = getAttackWindowRange(myPts, mode, $('#twCustomRatioVal').val(), $('#twCasualPctVal').val());
-        $('#twRatioRangeHint').text(`Твоё окно: ${formatPoints(r.min)} — ${formatPoints(r.max)} очк.`);
+        let suffix = mode === 'casual' ? ' (симметрично)' : '';
+        $('#twRatioRangeHint').text(`Твоё окно: ${formatPoints(r.min)} — ${formatPoints(r.max)} очк.${suffix}`);
     }
 
     $('#twRatioMode').change(function(){
