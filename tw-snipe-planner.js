@@ -145,7 +145,7 @@
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.45 🤡 (<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.45 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
         '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
@@ -426,7 +426,6 @@
     );
     $('body').append(p);
 
-    // Отдельное окно «Описание»
     let helpModal = $('<div>').attr('id','twSnipeHelpModal').css({
         display:'none', position:'fixed', top:'70px', left:'50%', transform:'translateX(-50%)',
         zIndex:1000000, width:'680px', maxWidth:'94vw', height:'76vh', minWidth:'320px', minHeight:'240px',
@@ -456,20 +455,17 @@
         '<li style="margin-bottom:6px;"><b>Проверка целей и отсев своего племени</b> — сверяет координаты из общего списка с племенем источников, показывает совпадения чипами («Найдены свои») и формирует очищенный список целей.</li>'+
         '<li style="margin-bottom:6px;"><b>Настройка параметров волн и шаблонов войск</b> — задаёт скорость мира, лимиты атак на цель и с одного источника (дворы и офф), юнит, тип атаки и минимальные шаблоны войск (с поддержкой миров с лучниками).</li>'+
         '<li style="margin-bottom:6px;"><b>Ограничения по пути, БД и ночному бонусу</b> — учитывает максимальные часы пути, минимальный процент боевого духа и запрет отправки в указанный ночной интервал.</li>'+
-        '<li style="margin-bottom:6px;"><b>Двухэтапное распределение атак</b> — Этап 1 распределяет дворов (с приоритетом совпадения ника и дистанции), Этап 2 привязывает офф к целям из распределения дворов или напрямую по списку; есть режимы «Строго по списку», «Без дублей целей» и «Без дублей источников».</li>'+
+        '<li style="margin-bottom:6px;"><b>Двухэтапное распределение атак</b> — Этап 1 распределяет дворов, Этап 2 привязывает офф с равномерным чередованием между игроками/источниками; есть режимы «Строго по списку», «Без дублей целей» и «Без дублей источников».</li>'+
         '<li style="margin-bottom:6px;"><b>Списки результатов, остатков и экспорт в BB-код</b> — выводит маршруты с ссылками на площадь и сохранением, списки остатков/невошедших целей и готовый BB-код таблицы.</li>'+
         '</ol>'+
         '</div>'+
         '<div id="twHelpTabGuide" style="display:none;">'+
         '<h4 style="margin:0 0 8px;color:#6b3400;">Как пользоваться поэтапно</h4>'+
         '<ol style="margin:0;padding-left:18px;">'+
-        '<li style="margin-bottom:6px;"><b>Подготовка и запуск:</b> откройте «Обзор деревень» (вкладка «Войска»), запустите скрипт, при необходимости растяните окно, сверьте «Время сервера» и выставьте «Коррекцию (ч)».</li>'+
-        '<li style="margin-bottom:6px;"><b>Правила мира и фильтры:</b> укажите «Скорость», лимиты атак «На цель» и «С ист.», настройте «Фильтр соотношения очков», «Убирать бронь» и флаг «Луки».</li>'+
-        '<li style="margin-bottom:6px;"><b>Координаты и проверка:</b> вставьте цели в «Цели (общий список)» и нажмите «🟡 Проверить цели». При необходимости заполните «Источники дворов» и «Источники оффа».</li>'+
-        '<li style="margin-bottom:6px;"><b>Время и шаблоны:</b> задайте дату/время прихода дворов и оффа, юниты, типы атак, минимальные шаблоны, «Макс. ч. пути», «Мин. БД %» и «Без ночи».</li>'+
-        '<li style="margin-bottom:6px;"><b>Этап 1 (дворы):</b> нажмите «👑 Этап 1: Распределить дворы», проверьте «Распределение дворов», «Нет пары / Вне плана» и «Неиспользованные дворы».</li>'+
-        '<li style="margin-bottom:6px;"><b>Этап 2 (офф):</b> нажмите «⚔️ Этап 2: Распределить офф», проверьте «Неиспользованный офф» и «Не подошли по времени/БД».</li>'+
-        '<li style="margin-bottom:6px;"><b>Сохранение и BB-код:</b> сохраняйте маршруты кнопкой «Сохр.» или «Всё», проверьте сортировку в «Сохран» и нажмите «Копировать» у поля BB-кода. Перед новым масс-ударом используйте «🗑️ Сброс».</li>'+
+        '<li style="margin-bottom:6px;"><b>Подготовка и запуск:</b> откройте «Обзор деревень» (вкладка «Войска»), запустите скрипт.</li>'+
+        '<li style="margin-bottom:6px;"><b>Правила мира и фильтры:</b> укажите «Скорость», лимиты «На цель» и «С ист.», фильтры очков/брони и «Луки».</li>'+
+        '<li style="margin-bottom:6px;"><b>Координаты и проверка:</b> вставьте цели и нажмите «🟡 Проверить цели».</li>'+
+        '<li style="margin-bottom:6px;"><b>Этап 1 и Этап 2:</b> распределите дворов и офф, затем сохраните маршруты и скопируйте BB-код.</li>'+
         '</ol>'+
         '</div>'+
         '</div>'
@@ -494,7 +490,6 @@
         $('#twHelpBody').scrollTop(0);
     });
 
-    // Перетаскивание модального окна описания
     let helpDrag = null;
     $('#twHelpHeader').on('mousedown touchstart', function(e){
         if($(e.target).is('button, span')) return;
@@ -506,7 +501,6 @@
         e.preventDefault();
     });
 
-    // Перетаскивание границ панели (влево, вправо, вниз, угол)
     let resizeState = null;
     $('body').on('mousedown touchstart', '#twSnipe .tw-resize-right, #twSnipe .tw-resize-left, #twSnipe .tw-resize-bottom, #twSnipe .tw-resize-corner, #twSnipeHelpModal .tw-resize-right, #twSnipeHelpModal .tw-resize-bottom, #twSnipeHelpModal .tw-resize-corner', function(e){
         let targetEl = $(this).closest('#twSnipeHelpModal').length ? $('#twSnipeHelpModal') : $('#twSnipe');
@@ -1108,6 +1102,7 @@
                 });
 
                 let yardPool = validSources.map(y => ({ source:y, nick:(y.ownerName||game_data.player.name).trim().toLowerCase().replace(/\s+/g,' '), used:0, maxAllowed:maxYardsAttacksPerSource }));
+                let ownerUsage = {};
                 let finalRoutes = [], yardAllocSummary = [], plannedTargets = new Set(), nowTime = Date.now();
                 let useNoNight = $('#noNightSend').is(':checked'), nStartSec = timeToSec($('#nightStart').val()), nEndSec = timeToSec($('#nightEnd').val());
                 let isNightTime = sd => { if (!useNoNight) return false; let s = sd.getUTCHours()*3600+sd.getUTCMinutes()*60+sd.getUTCSeconds(); return nStartSec<nEndSec ? (s>=nStartSec&&s<=nEndSec) : (s>=nStartSec||s<=nEndSec); };
@@ -1125,12 +1120,21 @@
                         if (maxTravelTimeEnabled && dist * ySpeedMin > maxTravelMin) return;
                         candidates.push({ idx, dist, sameNick: y.nick === tOwner });
                     });
-                    candidates.sort((a, b) => (a.sameNick !== b.sameNick) ? (a.sameNick ? -1 : 1) : (a.dist - b.dist));
+                    candidates.sort((a, b) => {
+                        let pa = yardPool[a.idx], pb = yardPool[b.idx];
+                        let ka = (pa.source.ownerName || pa.nick || pa.source.coord).toLowerCase();
+                        let kb = (pb.source.ownerName || pb.nick || pb.source.coord).toLowerCase();
+                        let ua = ownerUsage[ka] || 0, ub = ownerUsage[kb] || 0;
+                        if (ua !== ub) return ua - ub;
+                        if (pa.used !== pb.used) return pa.used - pb.used;
+                        return (a.sameNick !== b.sameNick) ? (a.sameNick ? -1 : 1) : (a.dist - b.dist);
+                    });
                     let assigned = 0;
                     for (let c of candidates) {
                         if (assigned >= yardsAttacksPerTarget) break;
                         let poolItem = yardPool[c.idx]; if (poolItem.used >= poolItem.maxAllowed) continue;
-                        poolItem.used++; assigned++; plannedTargets.add(target.coord);
+                        let k = (poolItem.source.ownerName || poolItem.nick || poolItem.source.coord).toLowerCase();
+                        poolItem.used++; ownerUsage[k] = (ownerUsage[k] || 0) + 1; assigned++; plannedTargets.add(target.coord);
                         yardAllocSummary.push(`[${poolItem.source.ownerName}] Двор ➔ Цель ${target.coord}`);
                         let sendDate = new Date(yardsTargetDate - (c.dist * ySpeedMin * 60 * 1000));
                         if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) finalRoutes.push({ source:poolItem.source, targetCoord:target.coord, targetName:target.name, isOwnTribe:target.isOwnTribe, sendDate, arrTime:yardsTargetDate, type:$('#yardsType').val(), unit:$('#yardsUnit').val() });
@@ -1239,6 +1243,7 @@
                 });
 
                 let offPool = validSources.map(o => ({ source:o, nick:(o.ownerName||game_data.player.name).trim().toLowerCase().replace(/\s+/g,' '), used:0, maxAllowed:maxAttacksPerSource }));
+                let ownerUsage = {};
                 let finalRoutes = [], plannedTargets = new Set(), nowTime = Date.now();
                 let useNoNight = $('#noNightSend').is(':checked'), nStartSec = timeToSec($('#nightStart').val()), nEndSec = timeToSec($('#nightEnd').val());
                 let isNightTime = sd => { if (!useNoNight) return false; let s = sd.getUTCHours()*3600+sd.getUTCMinutes()*60+sd.getUTCSeconds(); return nStartSec<nEndSec ? (s>=nStartSec&&s<=nEndSec) : (s>=nStartSec||s<=nEndSec); };
@@ -1252,12 +1257,21 @@
                         if (maxOffsTravelTimeEnabled && dist * oSpeedMin > maxOffsTravelMin) return;
                         candidates.push({ idx, dist, sameNick: o.nick === rowNick });
                     });
-                    candidates.sort((a, b) => (a.sameNick !== b.sameNick) ? (a.sameNick ? -1 : 1) : (a.dist - b.dist));
+                    candidates.sort((a, b) => {
+                        let pa = offPool[a.idx], pb = offPool[b.idx];
+                        let ka = (pa.source.ownerName || pa.nick || pa.source.coord).toLowerCase();
+                        let kb = (pb.source.ownerName || pb.nick || pb.source.coord).toLowerCase();
+                        let ua = ownerUsage[ka] || 0, ub = ownerUsage[kb] || 0;
+                        if (ua !== ub) return ua - ub;
+                        if (pa.used !== pb.used) return pa.used - pb.used;
+                        return (a.sameNick !== b.sameNick) ? (a.sameNick ? -1 : 1) : (a.dist - b.dist);
+                    });
                     let assigned = 0;
                     for (let c of candidates) {
                         if (assigned >= attacksPerTarget) break;
                         let poolItem = offPool[c.idx]; if (poolItem.used >= poolItem.maxAllowed) continue;
-                        poolItem.used++; assigned++; plannedTargets.add(row.targetCoord);
+                        let k = (poolItem.source.ownerName || poolItem.nick || poolItem.source.coord).toLowerCase();
+                        poolItem.used++; ownerUsage[k] = (ownerUsage[k] || 0) + 1; assigned++; plannedTargets.add(row.targetCoord);
                         let sendDate = new Date(offsTargetDate - (c.dist * oSpeedMin * 60 * 1000));
                         if (!isNightTime(sendDate) && sendDate.getTime() >= nowTime) finalRoutes.push({ source:poolItem.source, targetCoord:row.targetCoord, targetName:'', isOwnTribe:row.isOwnTribe, sendDate, arrTime:offsTargetDate, type:$('#offsType').val(), unit:$('#offsUnit').val() });
                     }
