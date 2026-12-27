@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Tribal Wars Multi-Planner (v9.49 - Help Modal & Scrollbars)
+// @name         Tribal Wars Multi-Planner (v9.51 - Help Modal & Scrollbars)
 // @namespace    https://github.com/
-// @version      9.49
+// @version      9.51
 // @match        https://*.voynaplemyon.com/game.php*
 // @description  Multi-planner with header Описание button opening a separate help modal, scrollbars & multi-side resize
 // @match        https://*.tribalwars.net/game.php*
@@ -148,7 +148,7 @@
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.49 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.51 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
         '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
@@ -1112,45 +1112,57 @@
                 let useNoNight = $('#noNightSend').is(':checked'), nStartSec = timeToSec($('#nightStart').val()), nEndSec = timeToSec($('#nightEnd').val());
                 let isNightTime = sd => { if (!useNoNight) return false; sd = new Date(sd.getTime() + (parseFloat($('#timeOffsetInput').val()) || 0)*3600000); let s = sd.getUTCHours()*3600+sd.getUTCMinutes()*60+sd.getUTCSeconds(); return nStartSec<nEndSec ? (s>=nStartSec&&s<=nEndSec) : (s>=nStartSec||s<=nEndSec); };
 
+                // Каждый двор получает самую близкую цель; сначала по одному двору на все цели.
+                let jobs = [];
                 targets.forEach(target => {
                     if (minBdYardsEnabled) {
                         let bd = calculateMorale(myPlayerPoints, target.defenderPoints || 5000);
                         if (bd < minBdYardsVal) { unmatchedTargets.push(target.coord + ' — низкий БД (' + bd + '%)'); return; }
                     }
-                    let tOwner = (target.ownerName || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' '), candidates = [], ratioFail = 0, lateFail = 0, nightFail = 0;
-                    yardPool.forEach((y, idx) => {
-                        if (y.used >= y.maxAllowed) return;
-                        if (!canAttackByRatio(y.source.ownerPoints, target.defenderPoints, target.isBarbarian)) { ratioFail++; return; }
+                    let job = { target, got: 0, fail: {}, cands: [] };
+                    yardPool.forEach(y => {
+                        if (!canAttackByRatio(y.source.ownerPoints, target.defenderPoints, target.isBarbarian)) { job.fail.ratio = true; return; }
                         let dist = Math.hypot(y.source.x - target.x, y.source.y - target.y);
-                        if (maxTravelTimeEnabled && dist * ySpeedMin > maxTravelMin) return;
-                        let sd = new Date(yardsTargetDate - Math.round(dist * ySpeedMin * 60) * 1000);
-                        if (sd.getTime() < nowTime) { lateFail++; return; }
-                        if (isNightTime(sd)) { nightFail++; return; }
-                        candidates.push({ idx, dist, sameNick: y.nick === tOwner });
+                        if (maxTravelTimeEnabled && dist * ySpeedMin > maxTravelMin) { job.fail.far = true; return; }
+                        let sendDate = new Date(yardsTargetDate - Math.round(dist * ySpeedMin * 60) * 1000);
+                        if (sendDate.getTime() < nowTime) { job.fail.late = true; return; }
+                        if (isNightTime(sendDate)) { job.fail.night = true; return; }
+                        job.cands.push({ y, job, dist, sendDate });
                     });
-                    candidates.sort((a, b) => {
-                        let pa = yardPool[a.idx], pb = yardPool[b.idx];
-                        let ka = (pa.source.ownerName || pa.nick || pa.source.coord).toLowerCase();
-                        let kb = (pb.source.ownerName || pb.nick || pb.source.coord).toLowerCase();
-                        let ua = ownerUsage[ka] || 0, ub = ownerUsage[kb] || 0;
-                        if (ua !== ub) return ua - ub;
-                        if (pa.used !== pb.used) return pa.used - pb.used;
-                        return (a.sameNick !== b.sameNick) ? (a.sameNick ? -1 : 1) : (a.dist - b.dist);
+                    job.cands.sort((a, b) => a.dist - b.dist);
+                    jobs.push(job);
+                });
+                let picks = [];
+                let has = (y, job) => picks.some(p => p.y === y && p.job.target.coord === job.target.coord);
+                let take = c => { picks.push(c); c.y.used++; };
+                // если все подходящие дворы заняты, переносим один из них и ищем той цели замену
+                let fill = (job, seen) => {
+                    for (let c of job.cands) {
+                        if (seen.has(c.y) || has(c.y, job)) continue;
+                        seen.add(c.y);
+                        if (c.y.used < c.y.maxAllowed) { take(c); return true; }
+                        for (let old of picks.filter(p => p.y === c.y)) {
+                            if (fill(old.job, seen)) { picks[picks.indexOf(old)] = c; return true; }
+                        }
+                    }
+                    return false;
+                };
+                let pairs = jobs.flatMap(j => j.cands).sort((a, b) => a.dist - b.dist);
+                for (let round = 1; round <= yardsAttacksPerTarget; round++) {
+                    pairs.forEach(c => {
+                        if (c.job.got < round && c.y.used < c.y.maxAllowed && !has(c.y, c.job)) { take(c); c.job.got++; }
                     });
-                    let assigned = 0;
-                    for (let c of candidates) {
-                        if (assigned >= yardsAttacksPerTarget) break;
-                        let poolItem = yardPool[c.idx]; if (poolItem.used >= poolItem.maxAllowed) continue;
-                        let k = (poolItem.source.ownerName || poolItem.nick || poolItem.source.coord).toLowerCase();
-                        poolItem.used++; ownerUsage[k] = (ownerUsage[k] || 0) + 1; assigned++; plannedTargets.add(target.coord);
-                        yardAllocSummary.push(`[${poolItem.source.ownerName}] Двор ➔ Цель ${target.coord}`);
-                        let sendDate = new Date(yardsTargetDate - Math.round(c.dist * ySpeedMin * 60) * 1000);
-                        finalRoutes.push({ source:poolItem.source, targetCoord:target.coord, targetName:target.name, isOwnTribe:target.isOwnTribe, sendDate, arrTime:yardsTargetDate, type:$('#yardsType').val(), unit:$('#yardsUnit').val() });
-                    }
-                    if (!plannedTargets.has(target.coord)) {
-                        let reason = ratioFail > 0 ? `вне окна очков (цель: ${formatPoints(target.defenderPoints)} очк.)` : lateFail > 0 ? 'время отправки уже прошло' : nightFail > 0 ? 'отправка попадает в ночной интервал' : 'нет подходящего источника';
-                        unmatchedTargets.push(`${target.coord} — ${reason}`);
-                    }
+                    jobs.forEach(j => { if (j.got < round && fill(j, new Set())) j.got++; });
+                }
+                picks.forEach(c => {
+                    let t = c.job.target;
+                    plannedTargets.add(t.coord);
+                    yardAllocSummary.push(`[${c.y.source.ownerName}] Двор ➔ Цель ${t.coord}`);
+                    finalRoutes.push({ source:c.y.source, targetCoord:t.coord, targetName:t.name, isOwnTribe:t.isOwnTribe, sendDate:c.sendDate, arrTime:yardsTargetDate, type:$('#yardsType').val(), unit:$('#yardsUnit').val() });
+                });
+                jobs.filter(j => j.got < yardsAttacksPerTarget).forEach(j => {
+                    let reason = j.cands.length ? 'подходящие дворы заняты другими целями' : j.fail.late ? 'время отправки уже прошло' : j.fail.night ? 'отправка попадает в ночь' : j.fail.far ? 'слишком долгий путь' : j.fail.ratio ? `вне окна очков (цель: ${formatPoints(j.target.defenderPoints)} очк.)` : 'нет подходящего источника';
+                    unmatchedTargets.push(`${j.target.coord} — не хватает ${yardsAttacksPerTarget - j.got} из ${yardsAttacksPerTarget}: ${reason}`);
                 });
 
                 $('#unplannedExport').val(unmatchedTargets.join('\n')); $('#unplannedCount').text(unmatchedTargets.length);
@@ -1258,72 +1270,66 @@
 
                 // Проход 1: каждый игрок закрывает своих дворов своим оффом.
                 // Проход 2: чего не хватило, берётся из неиспользованного оффа (резерв).
+                // «На цель» считается на КООРДИНАТУ, а не на каждый двор.
+                // Круг 1: по одному оффу на все цели, затем круг 2, 3...
+                // В каждом круге сначала свой офф, потом резерв; занятый офф переставляется, если иначе цель пустая.
                 let norm = n => (n || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' ');
-                let jobs = targetRows.map(row => ({ row, nick: norm(row.nick), need: attacksPerTarget, fail: {} }));
-                let fromReserve = 0;
-                let options = (job, ownOnly) => {
-                    let row = job.row, list = [];
+                let byTarget = new Map();
+                targetRows.forEach(row => {
+                    if (!byTarget.has(row.targetCoord)) byTarget.set(row.targetCoord, { row, nicks: new Set(), got: 0, fail: {} });
+                    byTarget.get(row.targetCoord).nicks.add(norm(row.nick));
+                });
+                let jobs = [...byTarget.values()], picks = [], fromReserve = 0;
+                jobs.forEach(job => {
+                    let row = job.row;
+                    job.cands = [];
                     offPool.forEach(o => {
-                        if ((o.nick === job.nick) !== ownOnly) return;
                         if (!canAttackByRatio(o.source.ownerPoints, row.defenderPoints, row.isBarbarian)) { job.fail.ratio = true; return; }
                         let dist = Math.hypot(o.source.x - row.x, o.source.y - row.y);
                         if (maxOffsTravelTimeEnabled && dist * oSpeedMin > maxOffsTravelMin) { job.fail.far = true; return; }
                         let sendDate = new Date(offsTargetDate - Math.round(dist * oSpeedMin * 60) * 1000);
                         if (sendDate.getTime() < nowTime) { job.fail.late = true; return; }
                         if (isNightTime(sendDate)) { job.fail.night = true; return; }
-                        list.push({ o, dist, sendDate, job });
+                        job.cands.push({ o, dist, sendDate, job, own: job.nicks.has(o.nick) });
                     });
-                    return list;
-                };
-                let picks = [];
-                let has = (o, job) => picks.some(p => p.o === o && p.job.row.targetCoord === job.row.targetCoord);
-                let load = o => picks.filter(p => p.o === o).length;
-                let order = (a, b) => (ownerUsage[a.o.nick] || 0) - (ownerUsage[b.o.nick] || 0) || load(a.o) - load(b.o) || a.dist - b.dist;
-                let take = c => { picks.push(c); c.o.used++; ownerUsage[c.o.nick] = (ownerUsage[c.o.nick] || 0) + 1; };
-                // 1. свой офф: по одному на двор за круг
-                jobs.forEach(j => { j.own = options(j, true); });
-                let added = true;
-                while (added) {
-                    added = false;
-                    jobs.forEach(j => {
-                        if (j.need <= 0) return;
-                        let c = j.own.filter(c => c.o.used < c.o.maxAllowed && !has(c.o, j)).sort(order)[0];
-                        if (c) { take(c); j.need--; added = true; }
-                    });
-                }
-                // 2. резерв: если подходящий офф занят другой целью, ту цель переводим на другой офф
-                jobs.forEach(j => { j.res = options(j, false); });
-                // сколько дворов без оффа может закрыть каждый резервный офф: узкие берём первыми
+                });
+                // чем меньше целей подходит оффу, тем раньше он берётся из резерва
                 let flex = new Map();
-                jobs.filter(j => j.need > 0).forEach(j => j.res.forEach(c => flex.set(c.o, (flex.get(c.o) || 0) + 1)));
-                let reserveOrder = (a, b) => (flex.get(a.o) || 0) - (flex.get(b.o) || 0) || order(a, b);
+                jobs.forEach(j => j.cands.forEach(c => flex.set(c.o, (flex.get(c.o) || 0) + 1)));
+                jobs.forEach(j => j.cands.sort((a, b) => (b.own - a.own) || (a.own ? 0 : flex.get(a.o) - flex.get(b.o)) || a.dist - b.dist));
+                let has = (o, job) => picks.some(p => p.o === o && p.job === job);
+                let free = c => c.o.used < c.o.maxAllowed && !has(c.o, c.job);
+                let take = c => { picks.push(c); c.o.used++; };
                 let fill = (job, seen) => {
-                    for (let c of job.res.slice().sort(reserveOrder)) {
+                    let direct = job.cands.find(c => !seen.has(c.o) && free(c));
+                    if (direct) { take(direct); return true; }
+                    for (let c of job.cands) {
                         if (seen.has(c.o) || has(c.o, job)) continue;
                         seen.add(c.o);
-                        if (c.o.used < c.o.maxAllowed) { take(c); return true; }
-                        for (let old of picks.filter(p => p.o === c.o && p.reserve)) {
-                            if (fill(old.job, seen)) { picks[picks.indexOf(old)] = Object.assign(c, { reserve: true }); return true; }
+                        for (let old of picks.filter(p => p.o === c.o)) {
+                            if (fill(old.job, seen)) { picks[picks.indexOf(old)] = c; return true; }
                         }
                     }
                     return false;
                 };
-                let takeBase = take;
-                take = c => { c.reserve = true; takeBase(c); };
-                added = true;
-                while (added) {
-                    added = false;
-                    jobs.forEach(j => { if (j.need > 0 && fill(j, new Set())) { j.need--; added = true; } });
+                // сначала цели, для которых меньше всего подходящих оффов
+                let ordered = jobs.slice().sort((a, b) => a.cands.length - b.cands.length);
+                for (let round = 1; round <= attacksPerTarget; round++) {
+                    ordered.forEach(j => {
+                        let c = j.got < round && j.cands.find(c => c.own && free(c));
+                        if (c) { take(c); j.got++; }
+                    });
+                    ordered.forEach(j => { if (j.got < round && fill(j, new Set())) j.got++; });
                 }
                 picks.forEach(c => {
-                    if (c.reserve) fromReserve++;
-                    finalRoutes.push({ source:c.o.source, targetCoord:c.job.row.targetCoord, targetName:'', isOwnTribe:c.job.row.isOwnTribe, sendDate:c.sendDate, arrTime:offsTargetDate, type:$('#offsType').val(), unit:$('#offsUnit').val() });
+                    if (!c.own) fromReserve++;
+                    let row = c.job.row;
+                    finalRoutes.push({ source:c.o.source, targetCoord:row.targetCoord, targetName:'', isOwnTribe:row.isOwnTribe, sendDate:c.sendDate, arrTime:offsTargetDate, type:$('#offsType').val(), unit:$('#offsUnit').val() });
                 });
-                jobs.filter(j => j.need > 0).forEach(j => {
-                    let reason = j.fail.ratio && !offPool.some(o => o.used < o.maxAllowed && canAttackByRatio(o.source.ownerPoints, j.row.defenderPoints, j.row.isBarbarian)) ? `вне окна очков (цель: ${formatPoints(j.row.defenderPoints)} очк.)` : j.fail.late ? 'время отправки уже прошло' : j.fail.night ? 'отправка попадает в ночь' : j.fail.far ? 'слишком долгий путь' : 'не хватило оффа';
-                    let fit = offPool.filter(o => canAttackByRatio(o.source.ownerPoints, j.row.defenderPoints, j.row.isBarbarian));
-                    let free = fit.filter(o => o.used < o.maxAllowed).length;
-                    unmatchedTargets.push(`${j.row.targetCoord} [${j.row.nick}] — не хватает ${j.need} из ${attacksPerTarget}: ${reason}. Подходят по очкам: ${fit.length}, из них свободны: ${free}`);
+                jobs.filter(j => j.got < attacksPerTarget).forEach(j => {
+                    let reason = j.cands.length ? 'все подходящие оффы заняты' : j.fail.late ? 'время отправки уже прошло' : j.fail.night ? 'отправка попадает в ночь' : j.fail.far ? 'слишком долгий путь' : j.fail.ratio ? `вне окна очков (цель: ${formatPoints(j.row.defenderPoints)} очк.)` : 'нет оффа в источниках';
+                    let fit = offPool.filter(o => canAttackByRatio(o.source.ownerPoints, j.row.defenderPoints, j.row.isBarbarian)).length;
+                    unmatchedTargets.push(`${j.row.targetCoord} [${[...j.nicks].join(', ')}] — собрано ${j.got} из ${attacksPerTarget}: ${reason}. Подходят по очкам: ${fit}`);
                 });
 
                 $('#unplannedExport').val(unmatchedTargets.join('\n')); $('#unplannedCount').text(unmatchedTargets.length);
