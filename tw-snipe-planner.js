@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Tribal Wars Multi-Planner (v9.51 - Help Modal & Scrollbars)
+// @name         Tribal Wars Multi-Planner (v9.54 - Help Modal & Scrollbars)
 // @namespace    https://github.com/
-// @version      9.51
+// @version      9.54
 // @match        https://*.voynaplemyon.com/game.php*
 // @description  Multi-planner with header Описание button opening a separate help modal, scrollbars & multi-side resize
 // @match        https://*.tribalwars.net/game.php*
@@ -148,7 +148,7 @@
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.51 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.54 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
         '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
@@ -221,6 +221,7 @@
         '</div>'+
         '</div>'+
         '<textarea id="targetsCoord" placeholder="512|505..." style="width:100%;height:44px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea>'+
+        '<textarea id="startVillages" placeholder="Начальные деревни игроков, у которых деревень больше одной: 512|505 ..." style="display:none;margin-top:3px;width:100%;height:30px;box-sizing:border-box;font-size:10px;padding:3px;border:1px solid #c7b299;border-radius:3px;background:#fff;"></textarea>'+
         '</div>'+
 
         '<div style="display:flex;gap:6px;margin-bottom:6px;">'+
@@ -359,6 +360,7 @@
         '<div style="display:flex;align-items:center;"><input type="checkbox" id="calcWithYardsToggle" '+(calcWithYards?'checked':'')+ ' style="margin-right:4px;cursor:pointer;"><label for="calcWithYardsToggle" style="font-size:9px;font-weight:700;color:#8a4500;cursor:pointer;">👑 С дворами</label></div>'+
         '<div style="display:flex;align-items:center;"><input type="checkbox" id="calcWithOffsToggle" '+(calcWithOffs?'checked':'')+ ' style="margin-right:4px;cursor:pointer;"><label for="calcWithOffsToggle" style="font-size:9px;font-weight:700;color:#2e7d32;cursor:pointer;">⚔️ С оффом</label></div>'+
         '<div style="display:flex;align-items:center;"><input type="checkbox" id="skipOwnTribeTargetsToggle" checked style="margin-right:4px;cursor:pointer;"><label for="skipOwnTribeTargetsToggle" style="font-size:9px;font-weight:700;color:#7f6000;cursor:pointer;">🟡 Пропускать своё племя</label></div>'+
+        '<div style="display:flex;align-items:center;"><input type="checkbox" id="skipStartVillages" style="margin-right:4px;cursor:pointer;"><label for="skipStartVillages" style="font-size:9px;font-weight:700;color:#7f6000;cursor:pointer;">🏠 Начальные деревни захватывать нельзя (дворы на них не слать)</label></div>'+
         '<div style="display:flex;align-items:center;"><input type="checkbox" id="skipAlreadySavedSources" checked style="margin-right:4px;cursor:pointer;"><label for="skipAlreadySavedSources" style="font-size:9px;font-weight:600;color:#592c00;cursor:pointer;">🚫 Без дублей источников</label></div>'+
         '<div style="display:flex;align-items:center;"><input type="checkbox" id="worldArchersToggle" '+(hasArchers?'checked':'')+ ' style="margin-right:4px;cursor:pointer;"><label for="worldArchersToggle" style="font-size:9px;font-weight:600;color:#592c00;cursor:pointer;">🏹 Луки</label></div>'+
         '<div style="display:flex;align-items:center;"><input type="checkbox" id="snipeCoordMode" style="margin-right:4px;cursor:pointer;"><label for="snipeCoordMode" style="font-size:9px;font-weight:600;color:#592c00;cursor:pointer;">Строго по списку</label></div>'+
@@ -718,6 +720,12 @@
     if(cachedData.targetsCoord) $('#targetsCoord').val(cachedData.targetsCoord);
     if(cachedData.yardsSource) $('#yardsSource').val(cachedData.yardsSource);
     if(cachedData.offsSource) $('#offsSource').val(cachedData.offsSource);
+    if(cachedData.startVillages) $('#startVillages').val(cachedData.startVillages);
+    // По умолчанию включено только на Казуал 11, на других мирах выключено.
+    $('#skipStartVillages').prop('checked', cachedData.skipStartVillages !== undefined ? cachedData.skipStartVillages : /^rup11\./.test(window.location.hostname));
+    let showStartField = () => $('#startVillages').toggle($('#skipStartVillages').is(':checked'));
+    $('#skipStartVillages').on('change', showStartField);
+    showStartField();
     if(cachedData.filteredTargetsExport) {
         $('#filteredTargetsExport').val(cachedData.filteredTargetsExport);
         $('#filteredTargetsCount').text(cachedData.filteredTargetsExport.split(/\s+/).filter(Boolean).length);
@@ -774,6 +782,7 @@
         };
         let state = {
             targetsCoord: $('#targetsCoord').val(), yardsSource: $('#yardsSource').val(),
+            startVillages: $('#startVillages').val(), skipStartVillages: $('#skipStartVillages').is(':checked'),
             offsSource: $('#offsSource').val(), filteredTargetsExport: $('#filteredTargetsExport').val(),
             yardAllocExport: $('#yardAllocExport').val(), unplannedExport: $('#unplannedExport').val(),
             unplannedYardsExport: $('#unplannedYardsExport').val(),
@@ -811,7 +820,7 @@
         localStorage.removeItem('twSnipeCache');
         window.twWorldPlayers = null; window.twWorldPlayerAlly = null; window.twWorldAllyTags = null;
         window.twWorldVillages = null; window.twWorldPlayerPoints = null; window.twReservationsMap = null;
-        $('#targetsCoord, #yardsSource, #offsSource, #filteredTargetsExport, #unfitCoordsExport, #reserveOffsExport, #yardAllocExport, #unplannedExport, #unplannedYardsExport').val('');
+        $('#startVillages, #targetsCoord, #yardsSource, #offsSource, #filteredTargetsExport, #unfitCoordsExport, #reserveOffsExport, #yardAllocExport, #unplannedExport, #unplannedYardsExport').val('');
         $('#coordCheckPreview').text('Нажмите «Проверить цели».');
         $('#snipeAttacksPerTarget').val('3'); $('#maxAttacksPerSource').val('1');
         $('#yardsAttacksPerTarget').val('1'); $('#maxYardsAttacksPerSource').val('1');
@@ -1080,7 +1089,18 @@
             let myPlayerId = String(game_data.player.id), myPlayerPoints = playerPointsMap[myPlayerId] || 10000;
             let unmatchedTargets = [];
 
+            // Начальную деревню захватить нельзя, поэтому у игрока с одной деревней это она и есть.
+            let skipStart = $('#skipStartVillages').is(':checked');
+            let startList = new Set(parseCoordsFromText($('#startVillages').val()).map(t => t.coord));
+            let villageCount = {};
+            Object.values(villagesMap).forEach(v => { if (v.ownerId !== '0') villageCount[v.ownerId] = (villageCount[v.ownerId] || 0) + 1; });
+
             targets = targets.filter(t => {
+                if (skipStart) {
+                    let sv = villagesMap[t.coord];
+                    let only = sv && sv.ownerId !== '0' && villageCount[sv.ownerId] === 1;
+                    if (only || startList.has(t.coord)) { unmatchedTargets.push(t.coord + ' — начальная деревня, дворами не захватить' + (sv ? ' (' + sv.ownerName + ')' : '')); return false; }
+                }
                 t.isOwnTribe = ownTribeCoords.has(t.coord);
                 if (hideRes && reservationsMap[t.coord]) { unmatchedTargets.push(t.coord + ' — забронирована'); return false; }
                 if (skipOwnTribe && t.isOwnTribe) { unmatchedTargets.push(t.coord + ' — своё племя'); return false; }
@@ -1113,6 +1133,8 @@
                 let isNightTime = sd => { if (!useNoNight) return false; sd = new Date(sd.getTime() + (parseFloat($('#timeOffsetInput').val()) || 0)*3600000); let s = sd.getUTCHours()*3600+sd.getUTCMinutes()*60+sd.getUTCSeconds(); return nStartSec<nEndSec ? (s>=nStartSec&&s<=nEndSec) : (s>=nStartSec||s<=nEndSec); };
 
                 // Каждый двор получает самую близкую цель; сначала по одному двору на все цели.
+                let why = f => [f.ratio && 'по очкам ' + f.ratio, f.far && 'далеко (лимит ' + (maxTravelMin / 60) + ' ч) ' + f.far, f.late && 'поздно отправлять ' + f.late, f.night && 'ночь ' + f.night].filter(Boolean).join(', ');
+                let skippedSaved = baseList.filter(i => savedSources.has(i.coord)).length;
                 let jobs = [];
                 targets.forEach(target => {
                     if (minBdYardsEnabled) {
@@ -1121,12 +1143,12 @@
                     }
                     let job = { target, got: 0, fail: {}, cands: [] };
                     yardPool.forEach(y => {
-                        if (!canAttackByRatio(y.source.ownerPoints, target.defenderPoints, target.isBarbarian)) { job.fail.ratio = true; return; }
+                        if (!canAttackByRatio(y.source.ownerPoints, target.defenderPoints, target.isBarbarian)) { job.fail.ratio = (job.fail.ratio || 0) + 1; return; }
                         let dist = Math.hypot(y.source.x - target.x, y.source.y - target.y);
-                        if (maxTravelTimeEnabled && dist * ySpeedMin > maxTravelMin) { job.fail.far = true; return; }
+                        if (maxTravelTimeEnabled && dist * ySpeedMin > maxTravelMin) { job.fail.far = (job.fail.far || 0) + 1; return; }
                         let sendDate = new Date(yardsTargetDate - Math.round(dist * ySpeedMin * 60) * 1000);
-                        if (sendDate.getTime() < nowTime) { job.fail.late = true; return; }
-                        if (isNightTime(sendDate)) { job.fail.night = true; return; }
+                        if (sendDate.getTime() < nowTime) { job.fail.late = (job.fail.late || 0) + 1; return; }
+                        if (isNightTime(sendDate)) { job.fail.night = (job.fail.night || 0) + 1; return; }
                         job.cands.push({ y, job, dist, sendDate });
                     });
                     job.cands.sort((a, b) => a.dist - b.dist);
@@ -1161,7 +1183,7 @@
                     finalRoutes.push({ source:c.y.source, targetCoord:t.coord, targetName:t.name, isOwnTribe:t.isOwnTribe, sendDate:c.sendDate, arrTime:yardsTargetDate, type:$('#yardsType').val(), unit:$('#yardsUnit').val() });
                 });
                 jobs.filter(j => j.got < yardsAttacksPerTarget).forEach(j => {
-                    let reason = j.cands.length ? 'подходящие дворы заняты другими целями' : j.fail.late ? 'время отправки уже прошло' : j.fail.night ? 'отправка попадает в ночь' : j.fail.far ? 'слишком долгий путь' : j.fail.ratio ? `вне окна очков (цель: ${formatPoints(j.target.defenderPoints)} очк.)` : 'нет подходящего источника';
+                    let reason = j.cands.length ? 'подходящие дворы заняты другими целями' : `источников ${yardPool.length}, не подошли: ${why(j.fail) || 'список пуст'}` + (skippedSaved ? `; пропущено сохранённых: ${skippedSaved}` : '');
                     unmatchedTargets.push(`${j.target.coord} — не хватает ${yardsAttacksPerTarget - j.got} из ${yardsAttacksPerTarget}: ${reason}`);
                 });
 
@@ -1284,12 +1306,12 @@
                     let row = job.row;
                     job.cands = [];
                     offPool.forEach(o => {
-                        if (!canAttackByRatio(o.source.ownerPoints, row.defenderPoints, row.isBarbarian)) { job.fail.ratio = true; return; }
+                        if (!canAttackByRatio(o.source.ownerPoints, row.defenderPoints, row.isBarbarian)) { job.fail.ratio = (job.fail.ratio || 0) + 1; return; }
                         let dist = Math.hypot(o.source.x - row.x, o.source.y - row.y);
-                        if (maxOffsTravelTimeEnabled && dist * oSpeedMin > maxOffsTravelMin) { job.fail.far = true; return; }
+                        if (maxOffsTravelTimeEnabled && dist * oSpeedMin > maxOffsTravelMin) { job.fail.far = (job.fail.far || 0) + 1; return; }
                         let sendDate = new Date(offsTargetDate - Math.round(dist * oSpeedMin * 60) * 1000);
-                        if (sendDate.getTime() < nowTime) { job.fail.late = true; return; }
-                        if (isNightTime(sendDate)) { job.fail.night = true; return; }
+                        if (sendDate.getTime() < nowTime) { job.fail.late = (job.fail.late || 0) + 1; return; }
+                        if (isNightTime(sendDate)) { job.fail.night = (job.fail.night || 0) + 1; return; }
                         job.cands.push({ o, dist, sendDate, job, own: job.nicks.has(o.nick) });
                     });
                 });
@@ -1327,7 +1349,8 @@
                     finalRoutes.push({ source:c.o.source, targetCoord:row.targetCoord, targetName:'', isOwnTribe:row.isOwnTribe, sendDate:c.sendDate, arrTime:offsTargetDate, type:$('#offsType').val(), unit:$('#offsUnit').val() });
                 });
                 jobs.filter(j => j.got < attacksPerTarget).forEach(j => {
-                    let reason = j.cands.length ? 'все подходящие оффы заняты' : j.fail.late ? 'время отправки уже прошло' : j.fail.night ? 'отправка попадает в ночь' : j.fail.far ? 'слишком долгий путь' : j.fail.ratio ? `вне окна очков (цель: ${formatPoints(j.row.defenderPoints)} очк.)` : 'нет оффа в источниках';
+                    let f = j.fail;
+                    let reason = j.cands.length ? 'все подходящие оффы заняты' : `оффов в источниках ${offPool.length}, не подошли: ` + ([f.ratio && 'по очкам ' + f.ratio, f.far && 'далеко (лимит ' + (maxOffsTravelMin / 60) + ' ч) ' + f.far, f.late && 'поздно отправлять ' + f.late, f.night && 'ночь ' + f.night].filter(Boolean).join(', ') || 'список пуст');
                     let fit = offPool.filter(o => canAttackByRatio(o.source.ownerPoints, j.row.defenderPoints, j.row.isBarbarian)).length;
                     unmatchedTargets.push(`${j.row.targetCoord} [${[...j.nicks].join(', ')}] — собрано ${j.got} из ${attacksPerTarget}: ${reason}. Подходят по очкам: ${fit}`);
                 });
