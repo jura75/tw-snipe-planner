@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Tribal Wars Multi-Planner (v9.54 - Help Modal & Scrollbars)
+// @name         Tribal Wars Multi-Planner (v9.55 - Help Modal & Scrollbars)
 // @namespace    https://github.com/
-// @version      9.54
+// @version      9.55
 // @match        https://*.voynaplemyon.com/game.php*
 // @description  Multi-planner with header Описание button opening a separate help modal, scrollbars & multi-side resize
 // @match        https://*.tribalwars.net/game.php*
@@ -148,7 +148,7 @@
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.54 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.55 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
         '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
@@ -874,11 +874,17 @@
         saveStateToCache();
         if(window.twSavedRoutes.length===0){ container.html('Пока пусто.'); $('#snipeExport').val(''); return; }
         window.twSavedRoutes.sort((a,b)=>a.sendTimestamp-b.sendTimestamp);
-        let html='', bbTable='[table]\n[**]ID[||]Ник[||]Тип атаки[||]вид[||]откуда[||]куда[||]время отправки[||]время прихода[||]ссылка[/**]\n';
+        // Владельцы деревень нужны для ссылок присмотра; после загрузки таблица строится заново.
+        if (!window.twWorldVillages) setTimeout(() => fetchWorldDataAndRun(updateExportAndUI), 0);
+        let html='', bbTable='[table]\n[**]ID[||]Ник[||]Тип атаки[||]вид[||]откуда[||]куда[||]время отправки[||]время прихода[||]ссылка[||]присмотр[/**]\n';
         window.twSavedRoutes.forEach((item,index)=>{
             let idx=index+1, sourceOwnerName = item.sourceOwnerName || game_data.player.name;
             html+='<div style="border-bottom:1px solid #eee;padding:2px 0;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:9px;"><b>'+idx+'. ['+sourceOwnerName+'] '+item.attackType+' ➔ Цель '+item.targetCoord+'</b> <span style="color:#b22222;">Отпр: '+item.sendTimeStr+'</span></span><button class="delSavedBtn" data-id="'+item.uniqueId+'" style="background:#d32f2f;color:#fff;border:none;padding:1px 4px;cursor:pointer;font-size:8px;border-radius:2px;">&times;</button></div>';
-            bbTable+='[*]' + idx + '[|]' + sourceOwnerName + '[|]' + item.attackType + '[|][unit]' + item.unitKey + '[/unit][|][coord]' + item.coord + '[/coord][|][coord]' + item.targetCoord + '[/coord][|][b]' + item.sendTimeStr + '[/b][|]' + item.arrTimeStr + '[|][url=' + item.placeUrl + ']Rally point[/url][/*]\n';
+            // Обычная ссылка для хозяина, вторая с t=ID хозяина для того, кто за ним присматривает.
+            let plainUrl = item.placeUrl.replace(/([?&])t=\d+&/, '$1');
+            let village = (window.twWorldVillages || {})[item.coord];
+            let owner = village && village.ownerId !== '0' ? village.ownerId : '';
+            bbTable+='[*]' + idx + '[|]' + sourceOwnerName + '[|]' + item.attackType + '[|][unit]' + item.unitKey + '[/unit][|][coord]' + item.coord + '[/coord][|][coord]' + item.targetCoord + '[/coord][|][b]' + item.sendTimeStr + '[/b][|]' + item.arrTimeStr + '[|][url=' + plainUrl + ']Rally point[/url][|]' + (owner ? '[url=' + plainUrl + '&t=' + owner + ']Присмотр[/url]' : '—') + '[/*]\n';
         });
         bbTable+='[/table]';
         container.html(html); $('#snipeExport').val(bbTable);
