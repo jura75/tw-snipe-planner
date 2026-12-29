@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Tribal Wars Multi-Planner (v9.55 - Help Modal & Scrollbars)
+// @name         Tribal Wars Multi-Planner (v9.56 - Help Modal & Scrollbars)
 // @namespace    https://github.com/
-// @version      9.55
+// @version      9.56
 // @match        https://*.voynaplemyon.com/game.php*
 // @description  Multi-planner with header Описание button opening a separate help modal, scrollbars & multi-side resize
 // @match        https://*.tribalwars.net/game.php*
@@ -148,7 +148,7 @@
         '<div class="tw-resize-corner" title="Потяните для изменения ширины и высоты"></div>'+
 
         '<div id="twSnipeHeader" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 6px;border-bottom:2px solid #e6d8c3;cursor:move;user-select:none;background:#fcf8f2;flex-shrink:0;gap:8px;">'+
-        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.55 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
+        '<h3 style="margin:0;color:#6b3400;font-size:13px;font-weight:700;white-space:nowrap;">⚔️ Мульти-Планировщик v9.56 🤡(<span id="modeTitleLbl">'+(isMobileMode?'МОБИЛЬНЫЙ':'PRO')+'</span>)</h3>'+
         '<button id="openHelpModalBtn" type="button" style="background:#f3eadb;color:#592c00;border:1px solid #c7b299;padding:2px 10px;font-size:11px;cursor:pointer;border-radius:4px;font-weight:700;white-space:nowrap;">📖 Описание</button>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">'+
         '<button id="expandWidthBtn" type="button" title="Шире / Уже" style="background:#8a4500;color:#fff;border:none;padding:1px 6px;font-size:10px;cursor:pointer;border-radius:3px;font-weight:700;">↔</button>'+
@@ -916,7 +916,7 @@
             let coordMatch = line.match(/(\d{3}\|\d{3})/g);
             if (coordMatch && coordMatch.length >= 1) {
                 let targetCoord = coordMatch[coordMatch.length - 1];
-                let nickMatch = line.match(/\[([^\]]+)\]/);
+                let nickMatch = line.match(/^\s*\[(.+)\]\s*Двор/) || line.match(/\[([^\]]+)\]/);
                 let tParts = targetCoord.split('|');
                 rows.push({ nick: (nickMatch ? nickMatch[1] : game_data.player.name).trim(), targetCoord: targetCoord, x: parseInt(tParts[0], 10), y: parseInt(tParts[1], 10) });
             }
@@ -1296,16 +1296,15 @@
                 let useNoNight = $('#noNightSend').is(':checked'), nStartSec = timeToSec($('#nightStart').val()), nEndSec = timeToSec($('#nightEnd').val());
                 let isNightTime = sd => { if (!useNoNight) return false; sd = new Date(sd.getTime() + (parseFloat($('#timeOffsetInput').val()) || 0)*3600000); let s = sd.getUTCHours()*3600+sd.getUTCMinutes()*60+sd.getUTCSeconds(); return nStartSec<nEndSec ? (s>=nStartSec&&s<=nEndSec) : (s>=nStartSec||s<=nEndSec); };
 
-                // Проход 1: каждый игрок закрывает своих дворов своим оффом.
-                // Проход 2: чего не хватило, берётся из неиспользованного оффа (резерв).
-                // «На цель» считается на КООРДИНАТУ, а не на каждый двор.
-                // Круг 1: по одному оффу на все цели, затем круг 2, 3...
-                // В каждом круге сначала свой офф, потом резерв; занятый офф переставляется, если иначе цель пустая.
+                // Этап А: каждый игрок сначала закрывает СВОИ дворы своим оффом, до числа «На цель».
+                // Этап Б: только неизрасходованный после этого офф идёт в резерв на остальные цели.
+                // Свой офф на этапе Б у дворов не отбирается. «На цель» считается на КООРДИНАТУ.
+                // Без галочки «С дворами» (раскатка, спам) своих и чужих нет: все цели равны.
                 let norm = n => (n || game_data.player.name).trim().toLowerCase().replace(/\s+/g, ' ');
                 let byTarget = new Map();
                 targetRows.forEach(row => {
                     if (!byTarget.has(row.targetCoord)) byTarget.set(row.targetCoord, { row, nicks: new Set(), got: 0, fail: {} });
-                    byTarget.get(row.targetCoord).nicks.add(norm(row.nick));
+                    if (withYards) byTarget.get(row.targetCoord).nicks.add(norm(row.nick));
                 });
                 let jobs = [...byTarget.values()], picks = [], fromReserve = 0;
                 jobs.forEach(job => {
@@ -1328,26 +1327,27 @@
                 let has = (o, job) => picks.some(p => p.o === o && p.job === job);
                 let free = c => c.o.used < c.o.maxAllowed && !has(c.o, c.job);
                 let take = c => { picks.push(c); c.o.used++; };
-                let fill = (job, seen) => {
-                    let direct = job.cands.find(c => !seen.has(c.o) && free(c));
+                // Если все подходящие оффы заняты, один переносится, а той цели ищется замена.
+                // ownStage: переставляется только свой офф между своими же дворами; иначе только резерв.
+                let fill = (job, seen, ownStage) => {
+                    let fits = c => !ownStage || c.own;
+                    let direct = job.cands.find(c => fits(c) && !seen.has(c.o) && free(c));
                     if (direct) { take(direct); return true; }
                     for (let c of job.cands) {
-                        if (seen.has(c.o) || has(c.o, job)) continue;
+                        if (!fits(c) || seen.has(c.o) || has(c.o, job)) continue;
                         seen.add(c.o);
-                        for (let old of picks.filter(p => p.o === c.o)) {
-                            if (fill(old.job, seen)) { picks[picks.indexOf(old)] = c; return true; }
+                        for (let old of picks.filter(p => p.o === c.o && p.own === ownStage)) {
+                            if (fill(old.job, seen, ownStage)) { picks[picks.indexOf(old)] = c; return true; }
                         }
                     }
                     return false;
                 };
                 // сначала цели, для которых меньше всего подходящих оффов
                 let ordered = jobs.slice().sort((a, b) => a.cands.length - b.cands.length);
-                for (let round = 1; round <= attacksPerTarget; round++) {
-                    ordered.forEach(j => {
-                        let c = j.got < round && j.cands.find(c => c.own && free(c));
-                        if (c) { take(c); j.got++; }
-                    });
-                    ordered.forEach(j => { if (j.got < round && fill(j, new Set())) j.got++; });
+                for (let ownStage of [true, false]) {
+                    for (let round = 1; round <= attacksPerTarget; round++) {
+                        ordered.forEach(j => { if (j.got < round && fill(j, new Set(), ownStage)) j.got++; });
+                    }
                 }
                 picks.forEach(c => {
                     if (!c.own) fromReserve++;
@@ -1358,7 +1358,7 @@
                     let f = j.fail;
                     let reason = j.cands.length ? 'все подходящие оффы заняты' : `оффов в источниках ${offPool.length}, не подошли: ` + ([f.ratio && 'по очкам ' + f.ratio, f.far && 'далеко (лимит ' + (maxOffsTravelMin / 60) + ' ч) ' + f.far, f.late && 'поздно отправлять ' + f.late, f.night && 'ночь ' + f.night].filter(Boolean).join(', ') || 'список пуст');
                     let fit = offPool.filter(o => canAttackByRatio(o.source.ownerPoints, j.row.defenderPoints, j.row.isBarbarian)).length;
-                    unmatchedTargets.push(`${j.row.targetCoord} [${[...j.nicks].join(', ')}] — собрано ${j.got} из ${attacksPerTarget}: ${reason}. Подходят по очкам: ${fit}`);
+                    unmatchedTargets.push(`${j.row.targetCoord}${j.nicks.size ? ' [' + [...j.nicks].join(', ') + ']' : ''} — собрано ${j.got} из ${attacksPerTarget}: ${reason}. Подходят по очкам: ${fit}`);
                 });
 
                 $('#unplannedExport').val(unmatchedTargets.join('\n')); $('#unplannedCount').text(unmatchedTargets.length);
@@ -1377,7 +1377,10 @@
                     window.lastCalculatedRoutes.push({ uniqueId:'r_'+v.coord.replace('|','_')+'_'+item.targetCoord.replace('|','_')+'_'+item.arrTime+'_'+Math.floor(Math.random()*10000), name:v.name, coord:v.coord, targetCoord:item.targetCoord, targetName:item.targetName||'', sourceOwnerName:v.ownerName||game_data.player.name, isOwnTribe:!!item.isOwnTribe, attackType:item.type, unitKey:item.unit, sendTimestamp:sd.getTime(), sendTimeStr:fmt(adjSend), arrTimeStr:fmt(adjArr), placeUrl });
                 });
                 renderCalculatedUI(window.lastCalculatedRoutes);
-                st.prepend('<div><b>Своим оффом: ' + (finalRoutes.length - fromReserve) + ', из резерва: ' + fromReserve + '</b></div>');
+                let count = test => jobs.filter(test).length;
+                let summary = 'целей: ' + jobs.length + ', полностью: ' + count(j => j.got >= attacksPerTarget) + ', частично: ' + count(j => j.got > 0 && j.got < attacksPerTarget) + ', без оффа: ' + count(j => !j.got);
+                if (withYards) summary = 'своим оффом: ' + (finalRoutes.length - fromReserve) + ', из резерва: ' + fromReserve + '<br>' + summary;
+                st.prepend('<div><b>' + summary + '</b></div>');
             }
             if(isCoordMode && allowedOffsCoords.length > 0) processOffsList([]);
             else {
